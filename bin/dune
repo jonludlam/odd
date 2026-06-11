@@ -1,0 +1,5 @@
+(executable
+ (name main)
+ (public_name switchdocs)
+ (package odoc-switchdocs)
+ (libraries switchdocs cmdliner fpath bos))

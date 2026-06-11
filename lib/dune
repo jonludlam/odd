@@ -1,0 +1,3 @@
+(library
+ (name switchdocs)
+ (libraries bos fpath opam-format unix))
