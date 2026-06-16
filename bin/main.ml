@@ -245,6 +245,63 @@ let order_cmd =
   in
   Cmd.v (Cmd.info "order" ~doc ~man) Term.(ret (const run $ switch_t $ pkgs))
 
+(* search — user-facing: real exit codes. *)
+let search_cmd =
+  let query =
+    Arg.(
+      required
+      & pos 0 (some string) None
+      & info [] ~docv:"QUERY"
+          ~doc:
+            "Search query. Space-separated words, optionally followed by a \
+             $(b,: type) annotation (e.g. $(b,map : list -> _)).")
+  in
+  let limit =
+    Arg.(
+      value & opt int 25
+      & info [ "limit"; "n" ] ~docv:"N"
+          ~doc:"Maximum number of results to print.")
+  in
+  let packages =
+    Arg.(
+      value & opt_all string []
+      & info [ "package"; "p" ] ~docv:"PKG"
+          ~doc:
+            "Restrict the search to this package's documentation. Repeatable; \
+             defaults to every documented package in the switch.")
+  in
+  let run switch query limit packages =
+    match switch with
+    | Error (`Msg m) -> `Error (false, m)
+    | Ok sw ->
+        let warn m = Printf.eprintf "warning: %s\n" m in
+        (match Switchdocs.Search.search ~warn ~limit ~packages sw query with
+        | [] ->
+            Printf.printf "No results.\n";
+            `Ok 0
+        | results ->
+            List.iter
+              (fun r -> Format.printf "%a@." Switchdocs.Search.pp r)
+              results;
+            `Ok 0)
+  in
+  let doc = "Search the switch's documentation" in
+  let man =
+    [
+      `S Manpage.s_description;
+      `P
+        "Searches the per-package sherlodoc databases under \
+         $(b,\\$OPAM_SWITCH_PREFIX/doc) that the driver writes alongside the \
+         HTML, querying them together so a single query covers every \
+         documented package in the switch. A database that cannot be loaded \
+         (for instance one written by an incompatible sherlodoc version) is \
+         skipped with a warning on stderr.";
+    ]
+  in
+  Cmd.v
+    (Cmd.info "search" ~doc ~man)
+    Term.(ret (const run $ switch_t $ query $ limit $ packages))
+
 (* setup *)
 let setup_cmd =
   let apply =
@@ -303,6 +360,6 @@ let main_cmd =
   in
   Cmd.group
     (Cmd.info "switchdocs" ~version:"%%VERSION%%" ~doc ~man)
-    [ record_cmd; sync_cmd; rebuild_cmd; order_cmd; setup_cmd ]
+    [ record_cmd; sync_cmd; rebuild_cmd; order_cmd; search_cmd; setup_cmd ]
 
 let () = exit (Cmd.eval' main_cmd)

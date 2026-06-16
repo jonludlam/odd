@@ -1,3 +1,10 @@
 (library
  (name switchdocs)
- (libraries bos fpath opam-format unix))
+ (libraries
+  bos
+  fpath
+  opam-format
+  unix
+  sherlodoc.db
+  sherlodoc.db_store
+  sherlodoc.query))

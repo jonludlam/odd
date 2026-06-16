@@ -34,6 +34,10 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
   Exits non-zero on failure (user-facing, unlike the hook commands).
 - `switchdocs order [PKG...]` — print the dependency order that sync would
   use (debugging aid).
+- `switchdocs search [--package PKG]... [-n N] QUERY` — search the generated
+  documentation. Queries every package's `sherlodoc_db.marshal` together (a
+  single query covers the whole switch), printing each match with its owning
+  package. `--package` restricts to named packages.
 
 ## Development
 

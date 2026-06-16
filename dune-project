@@ -23,4 +23,5 @@
   (cmdliner (>= 1.3.0))
   (bos (>= 0.2.1))
   (fpath (>= 0.7.3))
-  (opam-format (>= 2.2.0))))
+  (opam-format (>= 2.2.0))
+  sherlodoc))
