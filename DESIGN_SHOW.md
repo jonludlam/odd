@@ -33,7 +33,8 @@ roots, see below — `Url.resolve` passes `~roots:None`):
 
 ```ocaml
 let resolver =
-  Resolver.create ~important_digests:false ~directories ~open_modules:[] ~roots
+  Resolver.create ~important_digests:false ~directories
+    ~open_modules:["Stdlib"] ~roots
 in
 let reference =
   Odoc_model.Semantics.parse_reference s            (* string -> Reference.t *)
@@ -48,6 +49,12 @@ Odoc_xref2.Ref_tools.resolve_reference env reference
 `Reference.Resolved.identifier resolved` then yields the canonical
 `Identifier.t` of the target (the same step `url.ml` feeds to
 `Document.Url.from_identifier`).
+
+`~open_modules:["Stdlib"]` makes resolution behave as if `open Stdlib`, so a
+bare `List` or `print_endline` resolves — mirroring the compiler's (and the
+driver's link-time) default environment. `Env.open_units` looks each name up
+through the resolver and opens its signature; a module not documented in the
+switch is silently skipped.
 
 Note the second element of the result is only a *synopsis* paragraph (the
 first paragraph, used when expanding `{!ref}` inline). We want the whole doc

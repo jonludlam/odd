@@ -86,6 +86,12 @@ let scan sw =
 
 (* {1 Stage 2: resolve the reference} *)
 
+(* Resolve references as if these modules were open, mirroring the compiler's
+   (and the driver's link-time) default environment, so a bare [List] reaches
+   [Stdlib.List]. If a module isn't documented in the switch, [open_units]
+   simply skips it. *)
+let default_open = [ "Stdlib" ]
+
 let resolve_to_id { odoc; directories; page_roots; lib_roots; _ } ref_str =
   let dir = Odoc_odoc.Fs.Directory.of_string in
   let directories = List.map (fun d -> dir (Fpath.to_string d)) directories in
@@ -106,7 +112,7 @@ let resolve_to_id { odoc; directories; page_roots; lib_roots; _ } ref_str =
   in
   let resolver =
     Odoc_odoc.Resolver.create ~important_digests:false ~directories
-      ~open_modules:[] ~roots
+      ~open_modules:default_open ~roots
   in
   let warnings_options =
     {
