@@ -61,6 +61,17 @@ let split_kind comp =
 
 (* {1 Enumerating the children of a located item} *)
 
+(* Section headings in a doc comment are referenceable as [label-]/[section-]
+   children of their enclosing module or page. Both explicit ([{1:foo …}]) and
+   auto-generated labels are offered — both resolve. *)
+let labels (docs : Odoc_model.Comment.docs) =
+  List.filter_map
+    (fun el ->
+      match el.Odoc_model.Location_.value with
+      | `Heading (_, label, _) -> Some (nm (label :> Id.t), "label")
+      | _ -> None)
+    docs.elements
+
 let sig_children (sg : Lang.Signature.t) =
   let rec items acc its = List.fold_left item acc its
   and item acc (it : Lang.Signature.item) =
@@ -81,9 +92,11 @@ let sig_children (sg : Lang.Signature.t) =
     | Class (_, c) -> (nm (c.id :> Id.t), "class") :: acc
     | ClassType (_, ct) -> (nm (ct.id :> Id.t), "class-type") :: acc
     | Include i -> items acc i.expansion.content.items
-    | Open _ | Comment _ -> acc
+    | Comment (`Docs d) -> List.rev_append (labels d) acc
+    | Open _ | Comment `Stop -> acc
   in
-  List.rev (items [] sg.items)
+  (* Members and the section labels in the top-comment and standalone comments. *)
+  List.rev_append (labels sg.doc) (List.rev (items [] sg.items))
 
 let class_children (cs : Lang.ClassSignature.t) =
   List.filter_map
@@ -136,6 +149,7 @@ let context_children scan ~context =
           match Refs.find id cu with
           | Some loc -> children_of loc
           | None -> [])
+      | Ok (Page_content page) -> labels page.Lang.Page.content
       | Ok _ | Error _ -> [])
 
 (* {1 The three forms} *)

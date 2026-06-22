@@ -4,9 +4,10 @@
 > resolve/load substrate was extracted into `Refs` (`lib/refs.ml`) rather than
 > left in `show.ml`; `Show` and `Complete` are thin layers over it. Deviations
 > from the design below: names containing `__` (wrapped internal modules) are
-> filtered as odoc-hidden; section-label completion within signatures/pages is
-> not yet implemented (`context_children` returns nothing for a page context);
-> relative/current-package path forms remain out of scope.
+> filtered as odoc-hidden; relative/current-package path forms remain out of
+> scope. Section-label completion *is* implemented — for both modules
+> (`Module.label-`/`section-`, from the top-comment and standalone comments)
+> and pages (`/pkg/index.`) — offering both explicit and auto-generated labels.
 
 A CLI subcommand that, given a *partial* odoc reference, prints the possible
 completions — one per line, each a full reference string the user could type
@@ -202,8 +203,11 @@ needed for v1.
 - **Top-level breadth.** Enumerating every unit in the switch for a 1–2 char
   prefix can be a long list. Acceptable for a completer (the shell narrows it),
   but we might cap or require ≥1 char.
-- **Labels & pages.** Completing `page-`/`#section` labels is included in the
-  model above but is the least-exercised; could defer.
+- **Labels.** Section-label completion is implemented (modules and pages),
+  offering both explicit and auto-generated labels. A label has no doc comment
+  of its own, so `show` can't render a bare label reference even though it
+  resolves — rendering the *section* a label names would be a separate `show`
+  enhancement.
 - **Ambiguous roots.** A library name occurring in several packages appears once
   per occurrence in root completion; dedupe by name (as `show` already tolerates
   the ambiguity at resolve time).
