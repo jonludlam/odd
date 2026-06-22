@@ -61,12 +61,13 @@ derived, not configured.
 
 `Resolver.create`'s `Accessible_paths` looks up units by capitalised base name,
 scanning the directories it is given for `*.odoc` files. In a switch the driver
-writes these under `$OPAM_SWITCH_PREFIX/doc/<pkg>/<lib>/<Module>.odoc` (verified
-on the dev switch: e.g. `doc/astring/astring/astring.odoc`). So:
+writes these under `$OPAM_SWITCH_PREFIX/odoc/<pkg>/<lib>/<Module>.odoc` (verified
+on the dev switch: e.g. `odoc/astring/astring/astring.odoc`). (This is the
+switchdocs-owned tree, separate from opam's own `<prefix>/doc`.) So:
 
 - discover the switch prefix exactly as the existing commands do
   (`Switchdocs.Switch.detect`, `--prefix`);
-- recursively collect every directory under `<prefix>/doc` that contains a
+- recursively collect every directory under `<prefix>/odoc` that contains a
   `.odoc` file, and pass them all as `directories` (`Show.scan`).
 
 Only *top-level unit* files need to be reachable by name; sub-modules
@@ -83,8 +84,8 @@ references** (`{!/pkg/Module.value}`, `{!/pkg/page}`) resolve through *named
 roots*, which `~roots:None` doesn't provide. So `show` also reconstructs the
 `-L`/`-P` roots the driver links with (`landing_pages.ml`, `odoc_unit.ml`):
 
-- `-P <pkg>:<prefix>/doc/<pkg>` (page roots) — every top-level dir under `doc/`;
-- `-L <lib>:<prefix>/doc/<pkg>/<lib>` (lib roots) — their immediate
+- `-P <pkg>:<prefix>/odoc/<pkg>` (page roots) — every top-level dir under `odoc/`;
+- `-L <lib>:<prefix>/odoc/<pkg>/<lib>` (lib roots) — their immediate
   subdirectories.
 
 These are passed via `Resolver.create`'s `~roots`, with `current_lib` /

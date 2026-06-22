@@ -22,8 +22,10 @@ val work_dir : t -> Fpath.t
 (** Scratch directory the driver is run from (it creates [_index]/[_mld]
     relative to its cwd). *)
 
-val doc_dir : t -> Fpath.t
-(** [<prefix>/doc] — the driver's default odoc/odocl/html output tree. *)
+val odoc_dir : t -> Fpath.t
+(** [<prefix>/odoc] — the driver's default odoc/odocl/html output tree. (Kept
+    separate from opam's own [<prefix>/doc], where packages install their
+    documentation.) *)
 
 val packages_dir : t -> Fpath.t
 (** [<prefix>/.opam-switch/packages] — opam's record of installed package

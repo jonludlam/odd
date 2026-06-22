@@ -37,9 +37,11 @@ invocation it documents **one package installed in the current switch**:
 - The switch is discovered by shelling out to `opam switch show` /
   `opam var prefix` (both read-only operations).
 - `--odoc-dir`, `--odocl-dir` and `--html-dir` all default to
-  `<switch-prefix>/doc`. Intermediate `.odoc`/`.odocl` files and HTML
+  `<switch-prefix>/odoc`. Intermediate `.odoc`/`.odocl` files and HTML
   share that tree, with each package's output directly under
-  `doc/<package>/` (flat layout, same as plain `odoc_driver`).
+  `odoc/<package>/` (flat layout, same as plain `odoc_driver`). This is a
+  switchdocs-owned tree, kept separate from opam's own `<prefix>/doc`, where
+  packages install their own documentation.
 - Previously built dependencies are discovered by scanning `--odoc-dir`
   for the `.odoc_pkg_marker` / `.odoc_lib_marker` files written on earlier
   runs — this is what makes incremental, package-at-a-time building work.
@@ -97,15 +99,15 @@ handling).
 var/cache/switchdocs/
   pending          # set of stale/removed packages, appended by `record`
   log              # sync output, since hooks must stay quiet
-doc/
+odoc/
   <package>/...    # per-package odoc, odocl and HTML (driver defaults)
   index.html       # switch-wide landing page (ours)
   odoc-search/...  # driver support files, search assets
 ```
 
-The driver's defaults are taken as-is: one `doc/` tree per switch holding
-both intermediates and HTML. Our own state is just the pending file and a
-log.
+The driver's defaults are taken as-is: one `odoc/` tree per switch holding
+both intermediates and HTML, separate from opam's own `<prefix>/doc`. Our own
+state is just the pending file and a log.
 
 ### 3. The `sync` step
 
@@ -121,7 +123,7 @@ with the lock the surrounding session holds.
    `removed : (pkg, ver) set`. A package appearing in both (upgrade =
    remove old + install new) counts as stale.
 2. **Erase**: for removed-and-not-reinstalled packages, delete
-   `doc/<pkg>/` outright. For stale packages, also delete `doc/<pkg>/`
+   `odoc/<pkg>/` outright. For stale packages, also delete `odoc/<pkg>/`
    before rebuilding — the flat layout has no version in the path, so an
    upgrade overwrites in place, and pre-deleting prevents files from
    modules that no longer exist surviving from the old version.
@@ -132,7 +134,7 @@ with the lock the surrounding session holds.
    remove the package's lines from the pending file (rewrite-and-rename).
    On failure, leave them: the next session retries automatically.
 5. **Regenerate the top-level index**: a landing page listing all packages
-   with built docs (directory listing of `doc/`, filtered to package
+   with built docs (directory listing of `odoc/`, filtered to package
    dirs). The per-package pages and redirects are the driver's job; only
    this one page is ours.
 

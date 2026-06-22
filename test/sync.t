@@ -15,8 +15,8 @@ package's doc directory.
   > pkg="$1"
   > [ "$pkg" = "bad" ] && { echo "boom" >&2; exit 1; }
   > echo "$pkg" >> "$OPAM_SWITCH_PREFIX/build-order"
-  > mkdir -p "$OPAM_SWITCH_PREFIX/doc/$pkg"
-  > echo ok > "$OPAM_SWITCH_PREFIX/doc/$pkg/index.html"
+  > mkdir -p "$OPAM_SWITCH_PREFIX/odoc/$pkg"
+  > echo ok > "$OPAM_SWITCH_PREFIX/odoc/$pkg/index.html"
   > EOF
   $ chmod +x driver.sh
 
@@ -40,7 +40,7 @@ packages:
 
   $ test -e prefix/var/cache/switchdocs/pending || echo consumed
   consumed
-  $ grep -o '<li>.*</li>' prefix/doc/index.html | sed 's/<[^>]*>//g'
+  $ grep -o '<li>.*</li>' prefix/odoc/index.html | sed 's/<[^>]*>//g'
   a 1
   b 1
 
@@ -62,16 +62,16 @@ landing-page entry. Note that bad, still pending from the previous run, is
 retried (and fails again) — that is the designed retry-on-next-session
 behaviour:
 
-  $ test -d prefix/doc/b && echo present
+  $ test -d prefix/odoc/b && echo present
   present
   $ rm -r prefix/.opam-switch/packages/b.1
   $ switchdocs record remove --prefix prefix b 1
   $ switchdocs sync --prefix prefix --driver ./driver.sh
   switchdocs: 0 built, 1 failed, 1 removed
   switchdocs: see $TESTCASE_ROOT/prefix/var/cache/switchdocs/log
-  $ test -d prefix/doc/b || echo gone
+  $ test -d prefix/odoc/b || echo gone
   gone
-  $ grep -o '<li>.*</li>' prefix/doc/index.html | sed 's/<[^>]*>//g'
+  $ grep -o '<li>.*</li>' prefix/odoc/index.html | sed 's/<[^>]*>//g'
   a 1
 
 A missing driver leaves everything pending and is reported via the summary

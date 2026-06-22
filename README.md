@@ -6,8 +6,10 @@ Keep an opam switch's HTML documentation continuously up to date.
 and `post-session-commands` hooks to `odoc_driver_opam` so that after every
 successful `opam install` / `opam upgrade` / `opam remove`, the docs for
 exactly the packages that changed are regenerated, in dependency order.
-Docs are written to `$OPAM_SWITCH_PREFIX/doc/<package>/`, with a landing
-page at `$OPAM_SWITCH_PREFIX/doc/index.html`.
+Docs are written to `$OPAM_SWITCH_PREFIX/odoc/<package>/`, with a landing
+page at `$OPAM_SWITCH_PREFIX/odoc/index.html`. (This is switchdocs' own tree,
+kept separate from opam's `$OPAM_SWITCH_PREFIX/doc`, where packages install
+their own documentation.)
 
 See [DESIGN.md](DESIGN.md) for the full design.
 

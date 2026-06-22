@@ -1,7 +1,7 @@
 (** Search across the switch's per-package sherlodoc databases.
 
     The driver writes a [sherlodoc_db.marshal] into each
-    [<prefix>/doc/<pkg>/]. This module loads them all and queries them as a
+    [<prefix>/odoc/<pkg>/]. This module loads them all and queries them as a
     single corpus — sherlodoc searches a list of databases and unions the
     results — so one query covers every documented package in the switch.
 
@@ -25,7 +25,7 @@ val search :
   string ->
   result list
 (** [search sw query] queries every [sherlodoc_db.marshal] under the switch's
-    doc directory. [?packages] restricts the search to the named packages'
+    odoc directory. [?packages] restricts the search to the named packages'
     databases (default: all installed). [?limit] caps the number of results
     (default 25). [?warn] reports databases that could not be loaded. *)
 

@@ -5,7 +5,7 @@
    the whole switch, followed by fetching and rendering the resolved item's doc
    comment. Three stages:
 
-   1. Scan the switch's [doc/] tree once for the include directories (dirs
+   1. Scan the switch's [odoc/] tree once for the include directories (dirs
       holding [.odoc] files) and an index of linked units ([.odocl] by name).
    2. Resolve the reference string to a canonical identifier with
       [Odoc_xref2.Ref_tools.resolve_reference], exactly as odoc does.
@@ -46,24 +46,24 @@ let subdirs dir =
         entries
 
 type scan = {
-  doc : Fpath.t;  (** the switch's [doc/] root *)
+  odoc : Fpath.t;  (** the switch's [odoc/] root *)
   directories : Fpath.t list;  (** every dir holding a [.odoc] (the [-I] set) *)
   odocl : (string, Fpath.t) Hashtbl.t;  (** capitalised unit name -> [.odocl] *)
-  page_roots : (string * Fpath.t) list;  (** package name -> [doc/<pkg>] ([-P]) *)
+  page_roots : (string * Fpath.t) list;  (** package name -> [odoc/<pkg>] ([-P]) *)
   lib_roots : (string * Fpath.t) list;
-      (** library name -> [doc/<pkg>/<lib>] ([-L]) *)
+      (** library name -> [odoc/<pkg>/<lib>] ([-L]) *)
 }
 
-(* The driver links each package with [-P <pkg>:doc/<pkg>] for every package and
-   [-L <lib>:doc/<pkg>/<lib>] for every library (see [landing_pages.ml] and
+(* The driver links each package with [-P <pkg>:odoc/<pkg>] for every package
+   and [-L <lib>:odoc/<pkg>/<lib>] for every library (see [landing_pages.ml] and
    [odoc_unit.ml] in the driver). To resolve the package-qualified path
    references those produce ([{!/pkg/...}]), we reconstruct the same named roots
-   for the whole switch: packages are the top-level dirs under [doc/], libraries
+   for the whole switch: packages are the top-level dirs under [odoc/], libraries
    their immediate subdirectories. (Name lookups for ordinary dotted references
    still go through the flat [-I] set; the roots only add path references.) *)
 let scan sw =
-  let doc = Switch.doc_dir sw in
-  let files = all_files doc in
+  let odoc = Switch.odoc_dir sw in
+  let files = all_files odoc in
   let dirs = Hashtbl.create 256 in
   let odocl = Hashtbl.create 256 in
   List.iter
@@ -80,13 +80,13 @@ let scan sw =
       | _ -> ())
     files;
   let directories = Hashtbl.fold (fun _ d acc -> d :: acc) dirs [] in
-  let page_roots = subdirs doc in
+  let page_roots = subdirs odoc in
   let lib_roots = List.concat_map (fun (_pkg, dir) -> subdirs dir) page_roots in
-  { doc; directories; odocl; page_roots; lib_roots }
+  { odoc; directories; odocl; page_roots; lib_roots }
 
 (* {1 Stage 2: resolve the reference} *)
 
-let resolve_to_id { doc; directories; page_roots; lib_roots; _ } ref_str =
+let resolve_to_id { odoc; directories; page_roots; lib_roots; _ } ref_str =
   let dir = Odoc_odoc.Fs.Directory.of_string in
   let directories = List.map (fun d -> dir (Fpath.to_string d)) directories in
   let named = List.map (fun (n, d) -> (n, dir (Fpath.to_string d))) in
@@ -100,8 +100,8 @@ let resolve_to_id { doc; directories; page_roots; lib_roots; _ } ref_str =
         (* No "current" unit: [show] resolves a reference from nowhere, so
            relative/current-package path references don't apply. current_dir is
            required but only feeds the include set and the (here unused)
-           hierarchy, so the doc root is a harmless value. *)
-        current_dir = dir (Fpath.to_string doc);
+           hierarchy, so the odoc root is a harmless value. *)
+        current_dir = dir (Fpath.to_string odoc);
       }
   in
   let resolver =

@@ -33,7 +33,7 @@ let pending_file t = Fpath.(state_dir t / "pending")
 let log_file t = Fpath.(state_dir t / "log")
 let lock_file t = Fpath.(state_dir t / "lock")
 let work_dir t = Fpath.(state_dir t / "work")
-let doc_dir t = Fpath.(t.prefix / "doc")
+let odoc_dir t = Fpath.(t.prefix / "odoc")
 let packages_dir t = Fpath.(t.prefix / ".opam-switch" / "packages")
 
 (* Directory entries are <name>.<version>; package names cannot contain

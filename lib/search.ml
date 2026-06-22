@@ -68,10 +68,10 @@ let result_of_entry (e : Db.Entry.t) =
     url = e.url;
   }
 
-(* The per-package marshal databases under <prefix>/doc/, as (package, file). *)
+(* The per-package marshal databases under <prefix>/odoc/, as (package, file). *)
 let marshal_dbs sw =
-  let doc = Switch.doc_dir sw in
-  match Bos.OS.Dir.contents doc with
+  let odoc = Switch.odoc_dir sw in
+  match Bos.OS.Dir.contents odoc with
   | Error _ -> []
   | Ok entries ->
       List.filter_map

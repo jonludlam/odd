@@ -1,5 +1,5 @@
 let has_docs sw name =
-  Bos.OS.File.exists Fpath.(Switch.doc_dir sw / name / "index.html")
+  Bos.OS.File.exists Fpath.(Switch.odoc_dir sw / name / "index.html")
   |> Result.value ~default:false
 
 let page entries =
@@ -35,6 +35,6 @@ let write sw =
   let entries =
     List.filter (fun (name, _) -> has_docs sw name) (Switch.installed sw)
   in
-  Result.bind (Bos.OS.Dir.create ~path:true (Switch.doc_dir sw))
+  Result.bind (Bos.OS.Dir.create ~path:true (Switch.odoc_dir sw))
   @@ fun (_ : bool) ->
-  Bos.OS.File.write Fpath.(Switch.doc_dir sw / "index.html") (page entries)
+  Bos.OS.File.write Fpath.(Switch.odoc_dir sw / "index.html") (page entries)

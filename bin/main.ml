@@ -291,7 +291,7 @@ let search_cmd =
       `S Manpage.s_description;
       `P
         "Searches the per-package sherlodoc databases under \
-         $(b,\\$OPAM_SWITCH_PREFIX/doc) that the driver writes alongside the \
+         $(b,\\$OPAM_SWITCH_PREFIX/odoc) that the driver writes alongside the \
          HTML, querying them together so a single query covers every \
          documented package in the switch. A database that cannot be loaded \
          (for instance one written by an incompatible sherlodoc version) is \
@@ -401,8 +401,8 @@ let main_cmd =
          its installed packages. opam hooks record which packages each opam \
          invocation touched; at the end of the session the worker rebuilds \
          exactly those packages' docs, in dependency order, using an odoc \
-         driver. Output goes to $(b,\\$OPAM_SWITCH_PREFIX/doc), with a landing \
-         page at $(b,doc/index.html).";
+         driver. Output goes to $(b,\\$OPAM_SWITCH_PREFIX/odoc), with a landing \
+         page at $(b,odoc/index.html).";
       `P "Run $(b,switchdocs setup) to configure the hooks.";
     ]
   in

@@ -62,7 +62,7 @@ let valid_pkg_name n =
 
 let erase_doc sw name =
   if valid_pkg_name name then
-    ignore (Bos.OS.Dir.delete ~recurse:true Fpath.(Switch.doc_dir sw / name))
+    ignore (Bos.OS.Dir.delete ~recurse:true Fpath.(Switch.odoc_dir sw / name))
 
 (* The driver locates the switch by running `opam switch show`; make sure
    that resolves to ours even when sync is invoked with an explicit
