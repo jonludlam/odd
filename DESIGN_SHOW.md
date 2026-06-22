@@ -79,7 +79,7 @@ docstrings. (References *inside* a docstring are unresolved in `.odoc`; that
 only matters if we want to turn doc-comment cross-references into links — see
 Open questions.)
 
-## From resolved identifier to docstring
+## From resolved identifier to the owning unit
 
 This is the one piece `odoc link`/`url.ml` doesn't already hand us — and the
 chosen approach is to **load the target unit's linked `.odocl` and walk its
@@ -121,11 +121,34 @@ heading such as `{2 …}` is *not* a top-comment — it is a floating comment it
 so a module whose signature opens with only a heading correctly reports "no
 documentation found".)
 
-## Rendering to Markdown
+## Rendering to Markdown — page vs. leaf
 
-odoc's rendering pipeline is Lang → `Odoc_document` IR → backend. The doc
-comment's `elements` go into the IR via `Odoc_document.Comment.standalone`, and
-the Markdown backend (`src/markdown2`, library `odoc.markdown`) serialises it.
+What we render depends on what the reference points at, discriminated by
+`Odoc_document.Url.from_identifier ~stop_before:false id`: an identifier whose
+URL has an **empty anchor** is its own page (a module, module type, class, or
+the unit itself); anything with an anchor is an item living *inside* a page (a
+value, type, exception, …).
+
+**Module-like (empty anchor): render the whole page.** Just printing the
+top-comment throws away the body, so instead we render the entire module the
+way `odoc markdown-generate` would:
+
+```ocaml
+let doc   = Odoc_document.Renderer.document_of_compilation_unit ~syntax:OCaml cu in
+let pages = Odoc_markdown.Generator.render ~config doc in
+(* pages is a tree: the unit's own page plus a child page per nested
+   module/class. Pick the one whose Url.Path matches the target identifier
+   and render its [content] formatter to a string. *)
+```
+
+This yields a heading, the module's doc, and each member's signature line with
+its synopsis — e.g. the shape of odoc's own
+`test/generators/markdown/Toplevel_comments.md`. Rendering the whole owning unit
+to reach a nested module's child page is a little wasteful for a big unit like
+`Stdlib`, but simple and correct; optimise later if it bites.
+
+**Leaf (non-empty anchor): render just the doc comment.** The comment's
+`elements` go into the IR via `Odoc_document.Comment.standalone`;
 `Renderer.to_string` takes a single block, so the item list is wrapped in
 `Renderer.Block.Blocks`:
 
@@ -177,10 +200,11 @@ the switch's odoc.
 - **Choosing among multiple matches.** A bare module name ambiguous across
   packages currently resolves to whichever odoc lists first. A `--package`
   filter (as `search` has) would let the user disambiguate deliberately.
-- **Whole-item rendering.** `show` prints only the doc *comment*. Rendering the
-  item's signature (the `type`/`val` declaration) above it is a different
-  `Odoc_document` entry point (`Generator.Make`) and a larger job; out of scope
-  for the first cut.
+- **Leaf signatures.** Module-like references render the full page, but a *leaf*
+  reference (a `val`/`type`/…) still prints only its doc *comment*, not the
+  `val foo : …` / `type t = …` signature line above it. Showing that line would
+  mean locating the item's rendered entry within its parent page (or rendering
+  the single item) — a reasonable follow-up.
 - **Cross-reference link targets.** With `Base ""` the in-comment links are not
   meaningfully clickable from a terminal; a future mode could rewrite them to
   `switchdocs show` invocations or to the switch's HTML.

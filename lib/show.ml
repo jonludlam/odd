@@ -264,14 +264,44 @@ let load_unit odocl ref_str id =
 
 (* {1 Rendering} *)
 
-let render_markdown (docs : Odoc_model.Comment.docs) =
-  let config = Odoc_markdown.Config.make ~root_url:None ~allow_html:false () in
+let config = Odoc_markdown.Config.make ~root_url:None ~allow_html:false ()
+
+(* A single leaf item's doc comment, on its own. *)
+let render_docs (docs : Odoc_model.Comment.docs) =
   let blocks =
     Odoc_document.Comment.standalone docs.elements
     |> Odoc_markdown.Generator.items ~config
          ~resolve:(Odoc_markdown.Link.Base "")
   in
   Odoc_markdown.Renderer.to_string (Odoc_markdown.Renderer.Block.Blocks blocks)
+
+let render_page_content (p : Odoc_document.Renderer.page) =
+  let b = Buffer.create 4096 in
+  let fmt = Format.formatter_of_buffer b in
+  p.content fmt;
+  Format.pp_print_flush fmt ();
+  Buffer.contents b
+
+(* Render the whole compilation unit to its tree of Markdown pages (the unit's
+   own page plus a child page per nested module/class), then return the page
+   whose path is [target] — i.e. the full content of the referenced module,
+   not just its top-comment. *)
+let render_module_page cu target =
+  let doc =
+    Odoc_document.Renderer.document_of_compilation_unit
+      ~syntax:Odoc_document.Renderer.OCaml cu
+  in
+  let pages = Odoc_markdown.Generator.render ~config doc in
+  let same a b =
+    Odoc_document.Url.Path.to_list a = Odoc_document.Url.Path.to_list b
+  in
+  let rec find pages =
+    List.find_map
+      (fun (p : Odoc_document.Renderer.page) ->
+        if same p.path target then Some p else find p.children)
+      pages
+  in
+  Option.map render_page_content (find pages)
 
 (* {1 Entry point} *)
 
@@ -291,12 +321,25 @@ let with_suppressed_stderr f =
       Unix.dup2 saved Unix.stderr;
       Unix.close saved)
 
+(* The leaf-item fallback: just the doc comment. *)
+let docstring_of ref_str id cu =
+  match docs_of_unit id cu with
+  | None | Some { elements = []; _ } ->
+      Error (`Msg (Printf.sprintf "no documentation found for %s" ref_str))
+  | Some docs -> Ok (render_docs docs)
+
 let show sw ref_str =
   let directories, odocl = scan sw in
   Result.bind (with_suppressed_stderr (fun () -> resolve_to_id ~directories ref_str))
   @@ fun id ->
   Result.bind (load_unit odocl ref_str id) @@ fun cu ->
-  match docs_of_unit id cu with
-  | None | Some { elements = []; _ } ->
-      Error (`Msg (Printf.sprintf "no documentation found for %s" ref_str))
-  | Some docs -> Ok (render_markdown docs)
+  (* An identifier whose URL has no anchor is its own page (a module, module
+     type, class or the unit itself): render that whole page. Anything with an
+     anchor is an item living inside a page (a value, type, exception, …): show
+     just its doc comment. *)
+  let url = Odoc_document.Url.from_identifier ~stop_before:false id in
+  if url.Odoc_document.Url.Anchor.anchor = "" then
+    match render_module_page cu url.Odoc_document.Url.Anchor.page with
+    | Some s -> Ok s
+    | None -> docstring_of ref_str id cu
+  else docstring_of ref_str id cu
