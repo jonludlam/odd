@@ -313,7 +313,8 @@ let show_cmd =
             "An odoc reference to an item, e.g. \
              $(b,Odoc_model.Paths.Identifier) or $(b,Stdlib.List.map). The \
              same syntax accepted inside $(b,{!...}) in doc comments, including \
-             kind tags such as $(b,val:) or $(b,type:).")
+             kind tags such as $(b,val:) or $(b,type:) and package-qualified \
+             paths such as $(b,/stdlib/Stdlib.List.map) or $(b,/astring/index).")
   in
   let run switch reference =
     match switch with
@@ -337,9 +338,12 @@ let show_cmd =
       `P
         "Resolves $(i,REFERENCE) against every package documented in the \
          switch, using the same reference-resolution machinery as \
-         $(b,odoc link), then prints the resolved item's doc comment rendered \
-         as Markdown. Unlike a single-package tool, the whole switch is always \
-         searched.";
+         $(b,odoc link), then prints it as Markdown: a module, module type, \
+         class or page is rendered in full; a leaf item (value, type, \
+         exception, …) as its doc comment. Unlike a single-package tool, the \
+         whole switch is always searched, and package-qualified path \
+         references ($(b,/pkg/...)) resolve via per-package $(b,-L)/$(b,-P) \
+         roots reconstructed from the switch layout.";
     ]
   in
   Cmd.v

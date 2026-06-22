@@ -28,11 +28,12 @@ loads units by name on demand. This is the *most permissive* env builder
 resolving an arbitrary reference from the command line — see `url.ml`, which
 already uses it.
 
-So our resolution code is, almost verbatim, `Url.resolve`:
+So our resolution code is, almost verbatim, `Url.resolve` (but with package
+roots, see below — `Url.resolve` passes `~roots:None`):
 
 ```ocaml
 let resolver =
-  Resolver.create ~important_digests:false ~directories ~open_modules:[] ~roots:None
+  Resolver.create ~important_digests:false ~directories ~open_modules:[] ~roots
 in
 let reference =
   Odoc_model.Semantics.parse_reference s            (* string -> Reference.t *)
@@ -72,6 +73,26 @@ Only *top-level unit* files need to be reachable by name; sub-modules
 (`.Paths`, `.Identifier`) are resolved by walking into the parent unit's
 signature in memory, not from files. Cross-package module-name clashes are
 handled by odoc already (it warns and picks the first match).
+
+### Package-qualified references — `-L` and `-P`
+
+The flat `directories` set (the `-I` equivalent) is enough for ordinary dotted
+references — a `` `Name `` query always goes through the by-name
+`Accessible_paths`, regardless of roots. But **package-qualified path
+references** (`{!/pkg/Module.value}`, `{!/pkg/page}`) resolve through *named
+roots*, which `~roots:None` doesn't provide. So `show` also reconstructs the
+`-L`/`-P` roots the driver links with (`landing_pages.ml`, `odoc_unit.ml`):
+
+- `-P <pkg>:<prefix>/doc/<pkg>` (page roots) — every top-level dir under `doc/`;
+- `-L <lib>:<prefix>/doc/<pkg>/<lib>` (lib roots) — their immediate
+  subdirectories.
+
+These are passed via `Resolver.create`'s `~roots`, with `current_lib` /
+`current_package` left `None` (there is no "current" unit, so relative and
+current-package path references — `./x`, `//x` — don't apply; absolute `/pkg/…`
+ones do). The named-root dirs are a subset of `directories`, so this adds the
+path-reference capability without changing ordinary name resolution. Building
+the roots is cheap: `Named_roots` scans each lazily, only on access.
 
 We resolve against `.odoc` (compiled) files, not `.odocl` — `Accessible_paths`
 only loads the `.odoc` extension, and compiled units already carry their
@@ -123,11 +144,22 @@ documentation found".)
 
 ## Rendering to Markdown — page vs. leaf
 
-What we render depends on what the reference points at, discriminated by
-`Odoc_document.Url.from_identifier ~stop_before:false id`: an identifier whose
-URL has an **empty anchor** is its own page (a module, module type, class, or
-the unit itself); anything with an anchor is an item living *inside* a page (a
-value, type, exception, …).
+What we render depends on what the reference points at, discriminated by the
+loaded file's content and `Odoc_document.Url.from_identifier ~stop_before:false
+id`:
+
+- a **doc (mld) page** (`Page_content`, URL kind `` `Page ``/`` `LeafPage ``) —
+  render the whole page via `Renderer.document_of_page`;
+- a **module-like** item with an **empty anchor** (module, module type, class,
+  or the unit itself) — render its whole page (below);
+- anything with a non-empty **anchor** is an item living *inside* a page (a
+  value, type, exception, …) — render just its doc comment.
+
+The owning file is found uniformly for all of these: `index_key` maps the
+identifier to the `.odocl` basename (a unit's `<RootModule>`, a page's
+`page-<name>`), candidates are loaded, and the one whose root-identifier key is
+a suffix of the target's is kept (`owns`) — disambiguating both same-named units
+*and* the many identically-named `page-index.odocl` files across packages.
 
 **Module-like (empty anchor): render the whole page.** Just printing the
 top-comment throws away the body, so instead we render the entire module the
