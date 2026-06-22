@@ -3,9 +3,13 @@
 Keep an opam switch's HTML documentation continuously up to date.
 
 `switchdocs` wires opam's `post-install-commands`, `post-remove-commands`
-and `post-session-commands` hooks to `odoc_driver_opam` so that after every
-successful `opam install` / `opam upgrade` / `opam remove`, the docs for
-exactly the packages that changed are regenerated, in dependency order.
+and `post-session-commands` hooks so that after every successful
+`opam install` / `opam upgrade` / `opam remove`, the docs for exactly the
+packages that changed are regenerated, in dependency order, by
+`odoc_driver_opam`. The per-package hooks are plain coreutils (a `touch` to
+mark a package stale, an `rm -rf` to drop a removed one's docs), so they keep
+working even when switchdocs itself isn't installed in the switch; only the
+once-per-session worker needs the binary.
 Docs are written to `$OPAM_SWITCH_PREFIX/odoc/<package>/`, with a landing
 page at `$OPAM_SWITCH_PREFIX/odoc/index.html`. (This is switchdocs' own tree,
 kept separate from opam's `$OPAM_SWITCH_PREFIX/doc`, where packages install
@@ -25,12 +29,9 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
 
 ## Commands
 
-- `switchdocs record {install|remove} NAME VERSION` — hook recorder; appends
-  to the pending set. Always exits 0 (a recording failure must never fail an
-  opam action).
-- `switchdocs sync` — session worker; processes the pending set: deletes
-  docs of removed packages, rebuilds stale ones in dependency order, updates
-  the landing page. Always exits 0; details go to
+- `switchdocs sync` — session worker (the post-session hook); rebuilds every
+  package marked stale, in dependency order, and regenerates the landing page.
+  Always exits 0; details go to
   `$OPAM_SWITCH_PREFIX/var/cache/switchdocs/log`.
 - `switchdocs rebuild [--all | PKG...]` — mark packages stale and sync.
   Exits non-zero on failure (user-facing, unlike the hook commands).
@@ -40,6 +41,9 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
   documentation. Queries every package's `sherlodoc_db.marshal` together (a
   single query covers the whole switch), printing each match with its owning
   package. `--package` restricts to named packages.
+- `switchdocs show REFERENCE` — print an item's documentation as Markdown,
+  resolving an odoc reference (e.g. `Stdlib.List.map`, `Astring.String`, or a
+  package-qualified `/stdlib/Stdlib.List.map`) against the whole switch.
 
 ## Development
 

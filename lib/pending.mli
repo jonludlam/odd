@@ -1,29 +1,20 @@
-(** The pending file: the set of packages whose documentation is out of date.
-    Appended to by the hook recorder, consumed by sync.
+(** Stale markers: the set of packages whose documentation is out of date.
 
-    Line order carries no meaning — ordering is recomputed from package metadata
-    at sync time (see {!Deps}). *)
+    A package is marked by the empty file [<prefix>/odoc/<name>/.switchdocs-stale].
+    The opam post-install hook creates it with a plain [mkdir -p] + [touch], so
+    recording a change needs no switchdocs binary in the switch — only [sync]
+    (and [rebuild]) do. Removals are handled directly by the post-remove hook
+    ([rm -rf] of the package's doc directory), which also clears any marker, so
+    there is no remove marker. *)
 
-type verb = Install | Remove
-type entry = { verb : verb; name : string; version : string }
+val marker : Switch.t -> string -> Fpath.t
+(** [<prefix>/odoc/<name>/.switchdocs-stale]. *)
 
-val verb_of_string : string -> verb option
+val read : Switch.t -> string list
+(** Names of packages with a stale marker — the subdirectories of
+    [<prefix>/odoc] containing a {!marker} — sorted. *)
 
-val record :
-  Switch.t ->
-  verb ->
-  name:string ->
-  version:string ->
-  (unit, [ `Msg of string ]) result
-(** Append one entry with a single [O_APPEND] write, so concurrent recorders
-    (opam runs package actions in parallel) cannot interleave within a line.
-    Creates the state directory if needed. *)
-
-val read : Switch.t -> entry list
-(** All well-formed entries; malformed lines are ignored. *)
-
-val remove_packages :
-  Switch.t -> string list -> (unit, [ `Msg of string ]) result
-(** Drop every entry for the given package names, atomically
-    (rewrite-and-rename). Safe against concurrent recorders only because sync
-    runs under opam's switch lock. *)
+val mark : Switch.t -> string -> (unit, [ `Msg of string ]) result
+(** Create the stale marker for a package, [mkdir -p]-ing its doc directory
+    first. Used by [rebuild] and by [sync] to keep a package pending after a
+    failed build. *)

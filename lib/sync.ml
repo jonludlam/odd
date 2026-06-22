@@ -1,14 +1,10 @@
 module SS = Set.Make (String)
 
-type outcome = {
-  built : string list;
-  failed : string list;
-  removed : string list;
-}
+type outcome = { built : string list; failed : string list }
 
 let summary o =
-  Printf.sprintf "%d built, %d failed, %d removed" (List.length o.built)
-    (List.length o.failed) (List.length o.removed)
+  Printf.sprintf "%d built, %d failed" (List.length o.built)
+    (List.length o.failed)
 
 let timestamp () =
   let tm = Unix.localtime (Unix.gettimeofday ()) in
@@ -109,34 +105,32 @@ let run_driver sw ~driver ~env name =
 
 let sync ?(driver = Bos.Cmd.v "odoc_driver_opam") sw =
   with_lock sw @@ fun () ->
-  match Pending.read sw with
-  | [] -> Ok { built = []; failed = []; removed = [] }
-  | entries ->
-      let installed_names = SS.of_list (List.map fst (Switch.installed sw)) in
-      let touched = SS.of_list (List.map (fun e -> e.Pending.name) entries) in
-      let removed = SS.diff touched installed_names in
-      let stale = SS.inter touched installed_names in
-      SS.iter (erase_doc sw) removed;
-      Result.bind (Pending.remove_packages sw (SS.elements removed))
-      @@ fun () ->
-      let finish outcome =
-        Result.bind (Index_page.write sw) @@ fun () ->
-        log sw (summary outcome);
-        Ok outcome
-      in
+  let installed = SS.of_list (List.map fst (Switch.installed sw)) in
+  let marked = Pending.read sw in
+  let stale = List.filter (fun n -> SS.mem n installed) marked in
+  (* A marker for a package that is no longer installed can only be left over
+     from an install+remove in the same session (the remove hook's [rm -rf]
+     normally clears it). Tidy it away. *)
+  List.iter (fun n -> if not (SS.mem n installed) then erase_doc sw n) marked;
+  (* Always regenerate the landing page (skipping the write when unchanged), so
+     a session that only removed packages still drops them from the list. *)
+  let finish outcome =
+    Result.bind (Index_page.write sw) @@ fun () ->
+    if outcome.built <> [] || outcome.failed <> [] then log sw (summary outcome);
+    Ok outcome
+  in
+  match stale with
+  | [] -> finish { built = []; failed = [] }
+  | _ ->
       let driver_exists =
         match Bos.OS.Cmd.resolve driver with Ok _ -> true | Error _ -> false
       in
       if not driver_exists then (
         log sw
           (Printf.sprintf "driver %s not found; leaving %d package(s) pending"
-             (Bos.Cmd.to_string driver) (SS.cardinal stale));
-        finish
-          {
-            built = [];
-            failed = SS.elements stale;
-            removed = SS.elements removed;
-          })
+             (Bos.Cmd.to_string driver) (List.length stale));
+        (* Markers left intact, so the next session retries. *)
+        finish { built = []; failed = stale })
       else
         Result.bind
           (Result.map
@@ -144,21 +138,18 @@ let sync ?(driver = Bos.Cmd.v "odoc_driver_opam") sw =
              (Bos.OS.Dir.create ~path:true (Switch.work_dir sw)))
         @@ fun () ->
         let env = driver_env sw in
-        let ordered = Deps.order ~warn:(log sw) sw (SS.elements stale) in
+        let ordered = Deps.order ~warn:(log sw) sw stale in
         let built, failed =
           List.fold_left
             (fun (built, failed) name ->
+              (* Erase first (removing the marker) for a clean build; on failure
+                 re-mark so the package is retried next session. *)
               erase_doc sw name;
               match run_driver sw ~driver ~env name with
-              | Ok () ->
-                  ignore (Pending.remove_packages sw [ name ]);
-                  (name :: built, failed)
-              | Error () -> (built, name :: failed))
+              | Ok () -> (name :: built, failed)
+              | Error () ->
+                  ignore (Pending.mark sw name);
+                  (built, name :: failed))
             ([], []) ordered
         in
-        finish
-          {
-            built = List.rev built;
-            failed = List.rev failed;
-            removed = SS.elements removed;
-          }
+        finish { built = List.rev built; failed = List.rev failed }

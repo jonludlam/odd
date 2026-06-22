@@ -12,9 +12,8 @@ val detect : unit -> (t, [ `Msg of string ]) result
 val prefix : t -> Fpath.t
 
 val state_dir : t -> Fpath.t
-(** [<prefix>/var/cache/switchdocs], holding all switchdocs state. *)
+(** [<prefix>/var/cache/switchdocs], holding the log and lock. *)
 
-val pending_file : t -> Fpath.t
 val log_file : t -> Fpath.t
 val lock_file : t -> Fpath.t
 

@@ -46,67 +46,6 @@ let driver_t =
   in
   Term.(const resolve $ arg)
 
-(* record — hook-facing: must never fail an opam action, so always exits 0,
-   reporting problems on stderr only. *)
-let record_cmd =
-  let verb_t =
-    let parse s =
-      match Switchdocs.Pending.verb_of_string s with
-      | Some v -> Ok v
-      | None ->
-          Error
-            (`Msg (Printf.sprintf "expected 'install' or 'remove', got %S" s))
-    in
-    let print ppf v =
-      Format.pp_print_string ppf
-        (match v with
-        | Switchdocs.Pending.Install -> "install"
-        | Switchdocs.Pending.Remove -> "remove")
-    in
-    Arg.conv (parse, print)
-  in
-  let verb =
-    Arg.(
-      required
-      & pos 0 (some verb_t) None
-      & info [] ~docv:"VERB" ~doc:"$(b,install) or $(b,remove).")
-  in
-  let name_t =
-    Arg.(
-      required
-      & pos 1 (some string) None
-      & info [] ~docv:"NAME" ~doc:"Package name.")
-  in
-  let version_t =
-    Arg.(
-      required
-      & pos 2 (some string) None
-      & info [] ~docv:"VERSION" ~doc:"Package version.")
-  in
-  let run switch verb name version =
-    (match switch with
-    | Error (`Msg m) -> Printf.eprintf "switchdocs record: %s\n" m
-    | Ok sw -> (
-        match Switchdocs.Pending.record sw verb ~name ~version with
-        | Ok () -> ()
-        | Error (`Msg m) -> Printf.eprintf "switchdocs record: %s\n" m));
-    0
-  in
-  let doc = "Record a package action in the pending set (opam hook recorder)" in
-  let man =
-    [
-      `S Manpage.s_description;
-      `P
-        "Appends one entry to the switch's pending file. Intended to be run \
-         from opam's $(b,post-install-commands) and $(b,post-remove-commands) \
-         hooks; see $(b,switchdocs setup). Always exits 0: a recording failure \
-         must never fail the surrounding opam action.";
-    ]
-  in
-  Cmd.v
-    (Cmd.info "record" ~doc ~man)
-    Term.(const run $ switch_t $ verb $ name_t $ version_t)
-
 let print_outcome sw outcome =
   Printf.printf "switchdocs: %s\n" (Switchdocs.Sync.summary outcome);
   if outcome.Switchdocs.Sync.failed <> [] then
@@ -120,7 +59,7 @@ let sync_cmd =
     | Error (`Msg m) -> Printf.eprintf "switchdocs sync: %s\n" m
     | Ok sw -> (
         match Switchdocs.Sync.sync ~driver sw with
-        | Ok { built = []; failed = []; removed = [] } -> ()
+        | Ok { built = []; failed = [] } -> ()
         | Ok outcome -> print_outcome sw outcome
         | Error (`Msg m) ->
             Switchdocs.Sync.log sw m;
@@ -132,12 +71,12 @@ let sync_cmd =
     [
       `S Manpage.s_description;
       `P
-        "Processes the pending set recorded by $(b,switchdocs record): deletes \
-         the docs of removed packages, rebuilds stale packages in dependency \
-         order by running the driver once per package, and regenerates the \
-         landing page. Intended to be run from opam's \
+        "Rebuilds every package marked stale by the opam post-install hook, in \
+         dependency order, running the driver once per package, and \
+         regenerates the landing page (so packages deleted by the post-remove \
+         hook drop off it). Intended to be run from opam's \
          $(b,post-session-commands) hook. Always exits 0; failed packages stay \
-         pending and are retried by the next session, with details in the log.";
+         marked and are retried by the next session, with details in the log.";
     ]
   in
   Cmd.v (Cmd.info "sync" ~doc ~man) Term.(const run $ switch_t $ driver_t)
@@ -176,17 +115,14 @@ let rebuild_cmd =
         match targets with
         | Error m -> `Error (false, m)
         | Ok targets -> (
-            let record_all =
+            let mark_all =
               List.fold_left
-                (fun acc (name, version) ->
-                  Result.bind acc @@ fun () ->
-                  Switchdocs.Pending.record sw Switchdocs.Pending.Install ~name
-                    ~version)
+                (fun acc (name, _version) ->
+                  Result.bind acc @@ fun () -> Switchdocs.Pending.mark sw name)
                 (Ok ()) targets
             in
             match
-              Result.bind record_all @@ fun () ->
-              Switchdocs.Sync.sync ~driver sw
+              Result.bind mark_all @@ fun () -> Switchdocs.Sync.sync ~driver sw
             with
             | Error (`Msg m) -> `Error (false, m)
             | Ok outcome ->
@@ -381,12 +317,14 @@ let setup_cmd =
     [
       `S Manpage.s_description;
       `P
-        "Adds $(b,switchdocs record) to opam's $(b,post-install-commands) and \
-         $(b,post-remove-commands), and $(b,switchdocs sync) to \
-         $(b,post-session-commands), in the global opam configuration. Without \
-         $(b,--apply), prints the $(b,opam option) invocations instead of \
-         running them. Fields already mentioning this binary are skipped, so \
-         the command is idempotent.";
+        "Adds to the global opam configuration: a $(b,post-install-commands) \
+         hook that marks a package's docs stale (a plain $(b,mkdir)+$(b,touch), \
+         so it works even when switchdocs isn't installed), a \
+         $(b,post-remove-commands) hook that deletes a package's docs \
+         ($(b,rm -rf)), and a $(b,post-session-commands) hook that runs \
+         $(b,switchdocs sync). Without $(b,--apply), prints the $(b,opam \
+         option) invocations instead of running them. Fields already carrying \
+         our command are skipped, so the command is idempotent.";
     ]
   in
   Cmd.v (Cmd.info "setup" ~doc ~man) Term.(ret (const run $ apply))
@@ -398,16 +336,18 @@ let main_cmd =
       `S Manpage.s_description;
       `P
         "$(mname) keeps the HTML documentation of an opam switch in sync with \
-         its installed packages. opam hooks record which packages each opam \
-         invocation touched; at the end of the session the worker rebuilds \
-         exactly those packages' docs, in dependency order, using an odoc \
-         driver. Output goes to $(b,\\$OPAM_SWITCH_PREFIX/odoc), with a landing \
-         page at $(b,odoc/index.html).";
+         its installed packages. An opam post-install hook marks each changed \
+         package stale (a marker file it touches, needing no switchdocs binary) \
+         and a post-remove hook deletes a package's docs; at the end of the \
+         session the worker rebuilds exactly the stale packages, in dependency \
+         order, using an odoc driver. Output goes to \
+         $(b,\\$OPAM_SWITCH_PREFIX/odoc), with a landing page at \
+         $(b,odoc/index.html).";
       `P "Run $(b,switchdocs setup) to configure the hooks.";
     ]
   in
   Cmd.group
     (Cmd.info "switchdocs" ~version:"%%VERSION%%" ~doc ~man)
-    [ record_cmd; sync_cmd; rebuild_cmd; order_cmd; search_cmd; show_cmd; setup_cmd ]
+    [ sync_cmd; rebuild_cmd; order_cmd; search_cmd; show_cmd; setup_cmd ]
 
 let () = exit (Cmd.eval' main_cmd)

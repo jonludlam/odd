@@ -20,76 +20,81 @@ package's doc directory.
   > EOF
   $ chmod +x driver.sh
 
-An empty pending set is a no-op with no output:
+The post-install hook marks a package stale by touching a marker file; the
+post-remove hook just deletes the package's doc directory. Stand in for them:
+
+  $ stale() { mkdir -p "prefix/odoc/$1"; touch "prefix/odoc/$1/.switchdocs-stale"; }
+  $ removed() { rm -rf "prefix/odoc/$1"; }
+
+No stale markers is a no-op with no output:
 
   $ switchdocs sync --prefix prefix --driver ./driver.sh
 
-Recorded packages are rebuilt in dependency order, regardless of the order
-they were recorded in (b was recorded first but depends on a):
+Marked packages are rebuilt in dependency order, regardless of the order they
+were marked in (b was marked first but depends on a):
 
-  $ switchdocs record install --prefix prefix b 1
-  $ switchdocs record install --prefix prefix a 1
+  $ stale b
+  $ stale a
   $ switchdocs sync --prefix prefix --driver ./driver.sh
-  switchdocs: 2 built, 0 failed, 0 removed
+  switchdocs: 2 built, 0 failed
   $ cat prefix/build-order
   a
   b
 
-The pending file is consumed, and a landing page lists the documented
+A successful build clears the marker, and a landing page lists the documented
 packages:
 
-  $ test -e prefix/var/cache/switchdocs/pending || echo consumed
+  $ test -e prefix/odoc/a/.switchdocs-stale || echo consumed
   consumed
   $ grep -o '<li>.*</li>' prefix/odoc/index.html | sed 's/<[^>]*>//g'
   a 1
   b 1
 
-A failing package stays pending for the next session; others still build:
+A failing package stays marked for the next session; others still build:
 
   $ mkpkg bad 1 <<EOF
   > opam-version: "2.0"
   > EOF
-  $ switchdocs record install --prefix prefix bad 1
-  $ switchdocs record install --prefix prefix a 1
+  $ stale bad
+  $ stale a
   $ switchdocs sync --prefix prefix --driver ./driver.sh
-  switchdocs: 1 built, 1 failed, 0 removed
+  switchdocs: 1 built, 1 failed
   switchdocs: see $TESTCASE_ROOT/prefix/var/cache/switchdocs/log
-  $ cat prefix/var/cache/switchdocs/pending
-  install bad 1
+  $ test -e prefix/odoc/bad/.switchdocs-stale && echo still-marked
+  still-marked
 
-A recorded removal (package no longer installed) deletes its docs and its
-landing-page entry. Note that bad, still pending from the previous run, is
-retried (and fails again) — that is the designed retry-on-next-session
-behaviour:
+A removal deletes the package's docs (post-remove hook); the landing page
+drops it the next time sync runs. Note that bad, still marked from the previous
+run, is retried (and fails again) — the designed retry behaviour:
 
   $ test -d prefix/odoc/b && echo present
   present
   $ rm -r prefix/.opam-switch/packages/b.1
-  $ switchdocs record remove --prefix prefix b 1
+  $ removed b
   $ switchdocs sync --prefix prefix --driver ./driver.sh
-  switchdocs: 0 built, 1 failed, 1 removed
+  switchdocs: 0 built, 1 failed
   switchdocs: see $TESTCASE_ROOT/prefix/var/cache/switchdocs/log
   $ test -d prefix/odoc/b || echo gone
   gone
   $ grep -o '<li>.*</li>' prefix/odoc/index.html | sed 's/<[^>]*>//g'
   a 1
 
-A missing driver leaves everything pending and is reported via the summary
+A missing driver leaves marked packages stale and is reported via the summary
 (sync still exits 0 — it is hook-facing):
 
-  $ switchdocs record install --prefix prefix a 1
+  $ stale a
   $ switchdocs sync --prefix prefix --driver ./no-such-driver
-  switchdocs: 0 built, 2 failed, 0 removed
+  switchdocs: 0 built, 2 failed
   switchdocs: see $TESTCASE_ROOT/prefix/var/cache/switchdocs/log
-  $ cat prefix/var/cache/switchdocs/pending
-  install bad 1
-  install a 1
+  $ ls prefix/odoc/a/.switchdocs-stale prefix/odoc/bad/.switchdocs-stale
+  prefix/odoc/a/.switchdocs-stale
+  prefix/odoc/bad/.switchdocs-stale
 
 rebuild is the user-facing equivalent: it marks packages stale itself and
 fails loudly:
 
   $ switchdocs rebuild --prefix prefix --driver ./driver.sh a bad
-  switchdocs: 1 built, 1 failed, 0 removed
+  switchdocs: 1 built, 1 failed
   switchdocs: see $TESTCASE_ROOT/prefix/var/cache/switchdocs/log
   [1]
   $ switchdocs rebuild --prefix prefix --driver ./driver.sh nosuchpkg

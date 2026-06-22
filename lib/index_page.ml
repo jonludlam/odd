@@ -35,6 +35,12 @@ let write sw =
   let entries =
     List.filter (fun (name, _) -> has_docs sw name) (Switch.installed sw)
   in
-  Result.bind (Bos.OS.Dir.create ~path:true (Switch.odoc_dir sw))
-  @@ fun (_ : bool) ->
-  Bos.OS.File.write Fpath.(Switch.odoc_dir sw / "index.html") (page entries)
+  let content = page entries in
+  let file = Fpath.(Switch.odoc_dir sw / "index.html") in
+  (* [sync] regenerates the page every session (so removals are reflected even
+     when nothing was rebuilt), so skip the write when nothing changed. *)
+  match Bos.OS.File.read file with
+  | Ok current when current = content -> Ok ()
+  | _ ->
+      Result.bind (Bos.OS.Dir.create ~path:true (Switch.odoc_dir sw))
+      @@ fun (_ : bool) -> Bos.OS.File.write file content
