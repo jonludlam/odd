@@ -24,6 +24,10 @@ val scan : Switch.t -> scan
 (** Scan the switch's [odoc/] tree: the include directories, the package/library
     roots, and the linked-unit index. *)
 
+val default_open : string list
+(** Modules resolution treats as open (currently [Stdlib]), mirroring the
+    compiler's default environment. *)
+
 val resolve_to_id : scan -> string -> (Id.t, [> `Msg of string ]) result
 (** Parse and resolve a (complete) reference to its canonical identifier, using
     the same machinery as [odoc link]. Resolver ambiguity chatter on stderr is

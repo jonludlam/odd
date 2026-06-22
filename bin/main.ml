@@ -286,6 +286,42 @@ let show_cmd =
     (Cmd.info "show" ~doc ~man)
     Term.(ret (const run $ switch_t $ reference))
 
+(* complete — user-facing: emits candidates, always exits 0. *)
+let complete_cmd =
+  let partial =
+    Arg.(
+      value & pos 0 string ""
+      & info [] ~docv:"PARTIAL"
+          ~doc:
+            "The start of an odoc reference, e.g. $(b,List.m), \
+             $(b,module-List.type-), $(b,/o), or $(b,/odoc.model/). Defaults to \
+             the empty string (all top-level names).")
+  in
+  let run switch partial =
+    match switch with
+    | Error (`Msg m) -> `Error (false, m)
+    | Ok sw ->
+        List.iter print_endline (Switchdocs.Complete.complete sw partial);
+        `Ok 0
+  in
+  let doc = "List the possible completions of a partial reference" in
+  let man =
+    [
+      `S Manpage.s_description;
+      `P
+        "Prints, one per line, the references $(i,PARTIAL) could be completed \
+         to: members of the module/type/class it names so far (with $(b,Stdlib) \
+         open, so bare names like $(b,List.m) work), package and library names \
+         for a leading $(b,/), or the units under a $(b,/pkg/) path. A kind tag \
+         in the final component (e.g. $(b,type-)) filters by kind. Intended as \
+         the engine behind shell completion; prints nothing when there is no \
+         match.";
+    ]
+  in
+  Cmd.v
+    (Cmd.info "complete" ~doc ~man)
+    Term.(ret (const run $ switch_t $ partial))
+
 (* setup *)
 let setup_cmd =
   let apply =
@@ -348,6 +384,14 @@ let main_cmd =
   in
   Cmd.group
     (Cmd.info "switchdocs" ~version:"%%VERSION%%" ~doc ~man)
-    [ sync_cmd; rebuild_cmd; order_cmd; search_cmd; show_cmd; setup_cmd ]
+    [
+      sync_cmd;
+      rebuild_cmd;
+      order_cmd;
+      search_cmd;
+      show_cmd;
+      complete_cmd;
+      setup_cmd;
+    ]
 
 let () = exit (Cmd.eval' main_cmd)

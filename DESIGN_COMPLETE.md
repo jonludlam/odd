@@ -1,5 +1,13 @@
 # odoc-switchdocs — `complete`: reference completion
 
+> **Status: implemented** (`lib/complete.ml`, `switchdocs complete`). The shared
+> resolve/load substrate was extracted into `Refs` (`lib/refs.ml`) rather than
+> left in `show.ml`; `Show` and `Complete` are thin layers over it. Deviations
+> from the design below: names containing `__` (wrapped internal modules) are
+> filtered as odoc-hidden; section-label completion within signatures/pages is
+> not yet implemented (`context_children` returns nothing for a page context);
+> relative/current-package path forms remain out of scope.
+
 A CLI subcommand that, given a *partial* odoc reference, prints the possible
 completions — one per line, each a full reference string the user could type
 next.
