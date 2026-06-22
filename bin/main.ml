@@ -302,6 +302,50 @@ let search_cmd =
     (Cmd.info "search" ~doc ~man)
     Term.(ret (const run $ switch_t $ query $ limit $ packages))
 
+(* show — user-facing: real exit codes. *)
+let show_cmd =
+  let reference =
+    Arg.(
+      required
+      & pos 0 (some string) None
+      & info [] ~docv:"REFERENCE"
+          ~doc:
+            "An odoc reference to an item, e.g. \
+             $(b,Odoc_model.Paths.Identifier) or $(b,Stdlib.List.map). The \
+             same syntax accepted inside $(b,{!...}) in doc comments, including \
+             kind tags such as $(b,val:) or $(b,type:).")
+  in
+  let run switch reference =
+    match switch with
+    | Error (`Msg m) -> `Error (false, m)
+    | Ok sw -> (
+        match Switchdocs.Show.show sw reference with
+        | Ok markdown ->
+            print_string markdown;
+            `Ok 0
+        | Error (`Msg m) ->
+            (* A failure to resolve or find docs is a runtime outcome, not a
+               command-line misuse, so report it on stderr and exit non-zero
+               rather than with cmdliner's CLI-error code. *)
+            Printf.eprintf "switchdocs show: %s\n" m;
+            `Ok exit_doc_failure)
+  in
+  let doc = "Print the documentation for a reference, as Markdown" in
+  let man =
+    [
+      `S Manpage.s_description;
+      `P
+        "Resolves $(i,REFERENCE) against every package documented in the \
+         switch, using the same reference-resolution machinery as \
+         $(b,odoc link), then prints the resolved item's doc comment rendered \
+         as Markdown. Unlike a single-package tool, the whole switch is always \
+         searched.";
+    ]
+  in
+  Cmd.v
+    (Cmd.info "show" ~doc ~man)
+    Term.(ret (const run $ switch_t $ reference))
+
 (* setup *)
 let setup_cmd =
   let apply =
@@ -360,6 +404,6 @@ let main_cmd =
   in
   Cmd.group
     (Cmd.info "switchdocs" ~version:"%%VERSION%%" ~doc ~man)
-    [ record_cmd; sync_cmd; rebuild_cmd; order_cmd; search_cmd; setup_cmd ]
+    [ record_cmd; sync_cmd; rebuild_cmd; order_cmd; search_cmd; show_cmd; setup_cmd ]
 
 let () = exit (Cmd.eval' main_cmd)

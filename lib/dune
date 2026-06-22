@@ -5,6 +5,11 @@
   fpath
   opam-format
   unix
+  odoc.model
+  odoc.xref2
+  odoc.odoc
+  odoc.document
+  odoc.markdown
   sherlodoc.db
   sherlodoc.db_store
   sherlodoc.query))
