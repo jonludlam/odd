@@ -1,0 +1,7 @@
+; Install the zsh completion to <prefix>/share/zsh/site-functions, the standard
+; place zsh looks for site completions (if that dir is on the user's $fpath).
+(install
+ (section share_root)
+ (package odoc-switchdocs)
+ (files
+  (zsh/_switchdocs as zsh/site-functions/_switchdocs)))

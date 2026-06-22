@@ -1,0 +1,50 @@
+#compdef switchdocs
+#
+# zsh completion for switchdocs.
+#
+# Install: put this file's directory on $fpath before compinit, e.g. add to
+# ~/.zshrc (adjust the path):
+#
+#     fpath=(/path/to/odoc-switchdocs/completions/zsh $fpath)
+#     autoload -U compinit && compinit
+#
+# Reference arguments (to `show` and `complete`) are completed by calling
+# `switchdocs complete`, which resolves the partial reference against the whole
+# switch and returns the candidates — so completion is always in sync with the
+# command's own resolver (Stdlib open, package-qualified `/pkg/...` paths, kind
+# tags like `type-`, section labels, …).
+
+local -a cmds
+cmds=(
+  'show:print an item'\''s documentation as Markdown'
+  'complete:list the completions of a partial reference'
+  'search:search the switch documentation'
+  'sync:bring the switch documentation up to date'
+  'rebuild:mark packages stale and rebuild their docs'
+  'order:print the dependency order sync would use'
+  'setup:configure the opam hooks'
+)
+
+# Word 1 is "switchdocs"; word 2 is the subcommand.
+if (( CURRENT == 2 )); then
+  _describe -t commands 'switchdocs command' cmds
+  return
+fi
+
+case ${words[2]} in
+  (show|complete)
+    local cur=${words[CURRENT]} prev=${words[CURRENT-1]}
+    if [[ $cur == -* ]]; then
+      compadd -- --prefix --help
+    elif [[ $prev == (--prefix|-p) ]]; then
+      _files -/
+    else
+      # Hand the current word to `switchdocs complete`; it returns full
+      # reference strings. Empty suffix so dotted/slashed references can be
+      # drilled into (type `.` and complete again).
+      local -a refs
+      refs=(${(f)"$(switchdocs complete -- "$cur" 2>/dev/null)"})
+      compadd -S '' -- $refs
+    fi
+    ;;
+esac

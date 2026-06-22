@@ -51,6 +51,23 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
   package/library names for a leading `/` (`/o` → `/odoc`, `/odoc.model`, …), or
   the units under a `/pkg/` path. The engine for shell completion.
 
+## Shell completion (zsh)
+
+A zsh completion is shipped in `completions/zsh/_switchdocs`. It completes the
+subcommands and, for `show` and `complete`, the reference argument — by calling
+`switchdocs complete`, so completion always matches the command's own resolver
+(`Stdlib` open, package-qualified `/pkg/...` paths, kind tags like `type-`,
+section labels, …). Type `.` or `/` and press TAB again to drill in.
+
+`opam install` puts it under `$OPAM_SWITCH_PREFIX/share/zsh/site-functions`; if
+that directory is on your `$fpath` (before `compinit`) completion works out of
+the box. Otherwise point `$fpath` at the source directory in `~/.zshrc`:
+
+```zsh
+fpath=(/path/to/odoc-switchdocs/completions/zsh $fpath)
+autoload -U compinit && compinit
+```
+
 ## Development
 
 ```
