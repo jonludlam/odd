@@ -40,7 +40,7 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
 - `switchdocs search [--package PKG]... [-n N] QUERY` — search the generated
   documentation. Queries every package's `sherlodoc_db.marshal` together (a
   single query covers the whole switch), printing each match with its owning
-  package. `--package` restricts to named packages.
+  library and package. `--package` restricts to named packages.
 - `switchdocs show REFERENCE` — print an item's documentation as Markdown,
   resolving an odoc reference against the whole switch. `Stdlib` is open, so
   bare names work (`List`, `print_endline`); references may also be qualified

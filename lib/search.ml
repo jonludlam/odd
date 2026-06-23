@@ -3,6 +3,7 @@ type result = {
   name : string;
   rhs : string option;
   pkg : string;
+  lib : string option;
   url : string;
 }
 
@@ -59,12 +60,24 @@ let string_of_kind : Db.Entry.Kind.t -> string = function
   | Constructor _ -> "cons"
   | Field _ -> "field"
 
+(* The driver writes HTML at <pkg>/<lib>/<Module>/..., so the library is the
+   second path component of the entry's url — but only for code entries; doc and
+   standalone pages live directly under the package, not in a library. *)
+let library_of_url url =
+  match String.split_on_char '/' url with
+  | _pkg :: lib :: _ :: _ -> Some lib
+  | _ -> None
+
 let result_of_entry (e : Db.Entry.t) =
   {
     kind = string_of_kind e.kind;
     name = unescape e.name;
     rhs = Option.map unescape e.rhs;
     pkg = e.pkg.Db.Entry.Package.name;
+    lib =
+      (match e.kind with
+      | Db.Entry.Kind.Doc | Page -> None
+      | _ -> library_of_url e.url);
     url = e.url;
   }
 
@@ -107,6 +120,9 @@ let search ?(warn = fun _ -> ()) ?(limit = 25) ?(packages = []) sw query =
       Query.Blocking.search ~shards { Query.query; packages = []; limit }
       |> List.map result_of_entry
 
-let pp ppf { kind; name; rhs; pkg; url = _ } =
+let pp ppf { kind; name; rhs; pkg; lib; url = _ } =
   let rhs = match rhs with None -> "" | Some r -> r in
-  Format.fprintf ppf "%-6s %s%s  (%s)" kind name rhs pkg
+  (* Show the library before the package, unless it adds nothing (a library
+     named after its package, or an entry with no library such as a page). *)
+  let lib = match lib with Some l when l <> pkg -> l ^ " " | _ -> "" in
+  Format.fprintf ppf "%-6s %s%s  %s(%s)" kind name rhs lib pkg

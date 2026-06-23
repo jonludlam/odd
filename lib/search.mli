@@ -14,6 +14,7 @@ type result = {
   name : string;
   rhs : string option;  (** type signature / right-hand side, if any *)
   pkg : string;  (** package the entry belongs to *)
+  lib : string option;  (** library the entry belongs to, for code entries *)
   url : string;  (** location of the entry within the package's docs *)
 }
 
