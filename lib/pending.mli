@@ -1,14 +1,14 @@
 (** Stale markers: the set of packages whose documentation is out of date.
 
-    A package is marked by the empty file [<prefix>/odoc/<name>/.switchdocs-stale].
+    A package is marked by the empty file [<prefix>/odoc/<name>/.odd-stale].
     The opam post-install hook creates it with a plain [mkdir -p] + [touch], so
-    recording a change needs no switchdocs binary in the switch — only [sync]
+    recording a change needs no odd binary in the switch — only [sync]
     (and [rebuild]) do. Removals are handled directly by the post-remove hook
     ([rm -rf] of the package's doc directory), which also clears any marker, so
     there is no remove marker. *)
 
 val marker : Switch.t -> string -> Fpath.t
-(** [<prefix>/odoc/<name>/.switchdocs-stale]. *)
+(** [<prefix>/odoc/<name>/.odd-stale]. *)
 
 val read : Switch.t -> string list
 (** Names of packages with a stale marker — the subdirectories of

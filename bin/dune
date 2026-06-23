@@ -1,5 +1,5 @@
 (executable
  (name main)
- (public_name switchdocs)
- (package odoc-switchdocs)
- (libraries switchdocs cmdliner fpath bos))
+ (public_name odd)
+ (package odd)
+ (libraries odd cmdliner fpath bos))

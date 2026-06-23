@@ -6,7 +6,7 @@
 val fields : exe:string -> (string * string * string) list
 (** The wrapper fields, the command to append to each, and a substring
     identifying our command if already present. The per-package hooks are plain
-    coreutils ([mkdir]/[touch]/[rm]) so they work without switchdocs installed;
+    coreutils ([mkdir]/[touch]/[rm]) so they work without odd installed;
     only the post-session worker invokes the binary at [exe]. *)
 
 val print : exe:string -> unit

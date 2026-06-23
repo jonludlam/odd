@@ -1,20 +1,20 @@
 (lang dune 3.16)
-(name odoc-switchdocs)
+(name odd)
 
 (cram enable)
 
 (generate_opam_files true)
 
-(source (github jonludlam/odoc-switchdocs))
+(source (github jonludlam/odd))
 (license ISC)
 (authors "Jon Ludlam <jon@recoil.org>")
 (maintainers "Jon Ludlam <jon@recoil.org>")
 
 (package
- (name odoc-switchdocs)
+ (name odd)
  (synopsis "Keep an opam switch's documentation up to date via opam hooks")
  (description
-  "switchdocs wires opam's post-install, post-remove and post-session hooks \
+  "odd wires opam's post-install, post-remove and post-session hooks \
    to an odoc driver so that the HTML documentation of every package \
    installed in a switch is regenerated incrementally, in dependency order, \
    after each opam invocation.")

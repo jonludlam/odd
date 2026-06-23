@@ -1,5 +1,5 @@
 (library
- (name switchdocs)
+ (name odd)
  (libraries
   bos
   fpath

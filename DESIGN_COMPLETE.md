@@ -1,6 +1,6 @@
-# odoc-switchdocs — `complete`: reference completion
+# odd — `complete`: reference completion
 
-> **Status: implemented** (`lib/complete.ml`, `switchdocs complete`). The shared
+> **Status: implemented** (`lib/complete.ml`, `odd complete`). The shared
 > resolve/load substrate was extracted into `Refs` (`lib/refs.ml`) rather than
 > left in `show.ml`; `Show` and `Complete` are thin layers over it. Deviations
 > from the design below: names containing `__` (wrapped internal modules) are
@@ -14,18 +14,18 @@ completions — one per line, each a full reference string the user could type
 next.
 
 ```
-$ switchdocs complete /o
+$ odd complete /o
 /ocaml-compiler
 /odoc
 /odoc.model
 ...
-$ switchdocs complete List.m
+$ odd complete List.m
 List.map
 List.mapi
 List.map2
 List.mem
 ...
-$ switchdocs complete module-List.type-
+$ odd complete module-List.type-
 module-List.type-t
 ```
 
@@ -170,7 +170,7 @@ disambiguate).
 ## CLI shape
 
 ```
-switchdocs complete [--prefix DIR] PARTIAL
+odd complete [--prefix DIR] PARTIAL
 ```
 
 - Prints candidates one per line, sorted, on stdout. Each is a complete
@@ -180,7 +180,7 @@ switchdocs complete [--prefix DIR] PARTIAL
 - A `--kind`-style filter is unnecessary: the kind tag is part of `PARTIAL`
   (`module-List.type-`), which is also what the user is mid-typing.
 
-Shell glue (bash/zsh `complete -C`, a zsh `_switchdocs` function) is a thin
+Shell glue (bash/zsh `complete -C`, a zsh `_odd` function) is a thin
 wrapper over this and is left to a follow-up; the command is the engine.
 
 ## Performance

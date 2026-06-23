@@ -1,4 +1,4 @@
-(** An opam switch and the paths switchdocs uses within it. *)
+(** An opam switch and the paths odd uses within it. *)
 
 type t
 
@@ -12,7 +12,7 @@ val detect : unit -> (t, [ `Msg of string ]) result
 val prefix : t -> Fpath.t
 
 val state_dir : t -> Fpath.t
-(** [<prefix>/var/cache/switchdocs], holding the log and lock. *)
+(** [<prefix>/var/cache/odd], holding the log and lock. *)
 
 val log_file : t -> Fpath.t
 val lock_file : t -> Fpath.t

@@ -1,4 +1,4 @@
-let marker_name = ".switchdocs-stale"
+let marker_name = ".odd-stale"
 let marker sw name = Fpath.(Switch.odoc_dir sw / name / marker_name)
 
 let read sw =

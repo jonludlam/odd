@@ -2,8 +2,8 @@ let quote s = Printf.sprintf "%S" s
 
 (* Each entry is an opam field, the command to append to it, and a substring
    that identifies our command if it is already present (for idempotency). The
-   per-package hooks deliberately don't mention the switchdocs binary — they are
-   plain coreutils so recording works even when switchdocs isn't installed — so
+   per-package hooks deliberately don't mention the odd binary — they are
+   plain coreutils so recording works even when odd isn't installed — so
    the marker can't just be [exe]. *)
 let fields ~exe =
   [
@@ -11,14 +11,14 @@ let fields ~exe =
        [mkdir -p] then [touch], passing prefix/name as $1/$2 to avoid quoting
        opam variables into the script. *)
     ( "post-install-commands",
-      {|["sh" "-c" "mkdir -p \"$1/odoc/$2\" && touch \"$1/odoc/$2/.switchdocs-stale\"" "--" "%{prefix}%" "%{name}%"] {error-code = 0}|},
-      ".switchdocs-stale" );
+      {|["sh" "-c" "mkdir -p \"$1/odoc/$2\" && touch \"$1/odoc/$2/.odd-stale\"" "--" "%{prefix}%" "%{name}%"] {error-code = 0}|},
+      ".odd-stale" );
     (* post-remove: delete the package's docs outright. Run as an argv list (no
        shell), so a prefix with spaces needs no quoting. *)
     ( "post-remove-commands",
       {|["rm" "-rf" "%{prefix}%/odoc/%{name}%"] {error-code = 0}|},
       "/odoc/%{name}%" );
-    (* post-session: the one hook that needs switchdocs — rebuild stale packages
+    (* post-session: the one hook that needs odd — rebuild stale packages
        and refresh the landing page. *)
     ( "post-session-commands",
       Printf.sprintf {|[%s "sync" "--prefix" "%%{prefix}%%"] {success}|}

@@ -1,10 +1,10 @@
 ; Install the zsh completion under the package's own share dir,
-; <prefix>/share/odoc-switchdocs/zsh/_switchdocs. (The switch's
+; <prefix>/share/odd/zsh/_odd. (The switch's
 ; share/zsh/site-functions is not on zsh's $fpath by default, so there is no
 ; benefit to that layout — the user adds this dir to $fpath either way; see the
 ; README.)
 (install
  (section share)
- (package odoc-switchdocs)
+ (package odd)
  (files
-  (zsh/_switchdocs as zsh/_switchdocs)))
+  (zsh/_odd as zsh/_odd)))

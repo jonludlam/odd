@@ -16,17 +16,17 @@ under <prefix>/.opam-switch/packages/<name>.<version>/opam.
 
 Dependencies come before dependents, whatever order the names are given in:
 
-  $ switchdocs order --prefix prefix c b a
+  $ odd order --prefix prefix c b a
   a
   b
   c
-  $ switchdocs order --prefix prefix a c
+  $ odd order --prefix prefix a c
   a
   c
 
 With no arguments, every installed package is ordered:
 
-  $ switchdocs order --prefix prefix
+  $ odd order --prefix prefix
   a
   b
   c
@@ -34,7 +34,7 @@ With no arguments, every installed package is ordered:
 Names that are not installed are ignored, as sync ignores them (they are
 removals, not builds):
 
-  $ switchdocs order --prefix prefix c nosuchpkg a
+  $ odd order --prefix prefix c nosuchpkg a
   a
   c
 
@@ -50,7 +50,7 @@ on x; without the exclusion this would be a cycle.
   > opam-version: "2.0"
   > depends: [ "x" {post} ]
   > EOF
-  $ switchdocs order --prefix prefix x y
+  $ odd order --prefix prefix x y
   y
   x
 
@@ -61,7 +61,7 @@ influenced the build, hence the docs. z has no hard deps but depopts on c:
   > opam-version: "2.0"
   > depopts: [ "c" ]
   > EOF
-  $ switchdocs order --prefix prefix z c b
+  $ odd order --prefix prefix z c b
   b
   c
   z
@@ -76,7 +76,7 @@ A genuine dependency cycle is reported and broken rather than fatal:
   > opam-version: "2.0"
   > depends: [ "p" ]
   > EOF
-  $ switchdocs order --prefix prefix p q
+  $ odd order --prefix prefix p q
   q
   p
   warning: dependency cycle through p; breaking it

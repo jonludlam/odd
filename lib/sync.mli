@@ -3,7 +3,7 @@
 type outcome = { built : string list; failed : string list }
 
 val log : Switch.t -> string -> unit
-(** Append a timestamped line to the switch's switchdocs log. Best-effort; never
+(** Append a timestamped line to the switch's odd log. Best-effort; never
     raises. *)
 
 val sync : ?driver:Bos.Cmd.t -> Switch.t -> (outcome, [ `Msg of string ]) result

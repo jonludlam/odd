@@ -2,12 +2,12 @@
 opam-version: "2.0"
 synopsis: "Keep an opam switch's documentation up to date via opam hooks"
 description:
-  "switchdocs wires opam's post-install, post-remove and post-session hooks to an odoc driver so that the HTML documentation of every package installed in a switch is regenerated incrementally, in dependency order, after each opam invocation."
+  "odd wires opam's post-install, post-remove and post-session hooks to an odoc driver so that the HTML documentation of every package installed in a switch is regenerated incrementally, in dependency order, after each opam invocation."
 maintainer: ["Jon Ludlam <jon@recoil.org>"]
 authors: ["Jon Ludlam <jon@recoil.org>"]
 license: "ISC"
-homepage: "https://github.com/jonludlam/odoc-switchdocs"
-bug-reports: "https://github.com/jonludlam/odoc-switchdocs/issues"
+homepage: "https://github.com/jonludlam/odd"
+bug-reports: "https://github.com/jonludlam/odd/issues"
 depends: [
   "dune" {>= "3.16"}
   "ocaml" {>= "5.2.0"}
@@ -32,4 +32,4 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/jonludlam/odoc-switchdocs.git"
+dev-repo: "git+https://github.com/jonludlam/odd.git"

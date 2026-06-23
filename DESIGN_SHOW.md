@@ -1,10 +1,10 @@
-# odoc-switchdocs — `show`: print the docs for a reference
+# odd — `show`: print the docs for a reference
 
 A CLI subcommand that takes an odoc reference and prints the docstring of the
 item it names, as Markdown:
 
 ```
-$ switchdocs show Odoc_model.Paths.Identifier
+$ odd show Odoc_model.Paths.Identifier
 ```
 
 The job is essentially the reference-resolution half of `odoc link`, run
@@ -70,10 +70,10 @@ derived, not configured.
 scanning the directories it is given for `*.odoc` files. In a switch the driver
 writes these under `$OPAM_SWITCH_PREFIX/odoc/<pkg>/<lib>/<Module>.odoc` (verified
 on the dev switch: e.g. `odoc/astring/astring/astring.odoc`). (This is the
-switchdocs-owned tree, separate from opam's own `<prefix>/doc`.) So:
+odd-owned tree, separate from opam's own `<prefix>/doc`.) So:
 
 - discover the switch prefix exactly as the existing commands do
-  (`Switchdocs.Switch.detect`, `--prefix`);
+  (`Odd.Switch.detect`, `--prefix`);
 - recursively collect every directory under `<prefix>/odoc` that contains a
   `.odoc` file, and pass them all as `directories` (`Show.scan`).
 
@@ -209,7 +209,7 @@ A user-facing subcommand alongside `search`, `rebuild`, etc. in `bin/main.ml`,
 backed by `lib/show.ml` (mirroring how `lib/search.ml` backs `search`):
 
 ```
-switchdocs show [--prefix DIR] REFERENCE
+odd show [--prefix DIR] REFERENCE
 ```
 
 - `REFERENCE` is an odoc reference string (`Odoc_model.Paths.Identifier`,
@@ -232,7 +232,7 @@ switchdocs show [--prefix DIR] REFERENCE
 `odoc.odoc` (for `Resolver`/`Semantics`), `odoc.document`, `odoc.markdown`.
 These must be the *same* odoc that produced the switch's `.odoc`/`.odocl` (the
 formats are version-coupled). In this repo's dev switch odoc is pinned to the
-driver's source, so they match; in general `switchdocs` should be built against
+driver's source, so they match; in general `odd` should be built against
 the switch's odoc.
 
 ## Open questions / future work
@@ -251,4 +251,4 @@ the switch's odoc.
   the single item) — a reasonable follow-up.
 - **Cross-reference link targets.** With `Base ""` the in-comment links are not
   meaningfully clickable from a terminal; a future mode could rewrite them to
-  `switchdocs show` invocations or to the switch's HTML.
+  `odd show` invocations or to the switch's HTML.

@@ -12,8 +12,8 @@ let switch_t =
     Arg.(value & opt (some string) None & info [ "prefix" ] ~docv:"DIR" ~doc)
   in
   let resolve = function
-    | Some p -> Ok (Switchdocs.Switch.v (Fpath.v p))
-    | None -> Switchdocs.Switch.detect ()
+    | Some p -> Ok (Odd.Switch.v (Fpath.v p))
+    | None -> Odd.Switch.detect ()
   in
   Term.(const resolve $ prefix)
 
@@ -29,7 +29,7 @@ let driver_t =
       value
       & opt string "odoc_driver_opam"
       & info [ "driver" ] ~docv:"BIN" ~doc
-          ~env:(Cmd.Env.info "SWITCHDOCS_DRIVER"))
+          ~env:(Cmd.Env.info "ODD_DRIVER"))
   in
   let resolve d =
     if String.contains d '/' then
@@ -47,23 +47,23 @@ let driver_t =
   Term.(const resolve $ arg)
 
 let print_outcome sw outcome =
-  Printf.printf "switchdocs: %s\n" (Switchdocs.Sync.summary outcome);
-  if outcome.Switchdocs.Sync.failed <> [] then
-    Printf.printf "switchdocs: see %s\n"
-      (Fpath.to_string (Switchdocs.Switch.log_file sw))
+  Printf.printf "odd: %s\n" (Odd.Sync.summary outcome);
+  if outcome.Odd.Sync.failed <> [] then
+    Printf.printf "odd: see %s\n"
+      (Fpath.to_string (Odd.Switch.log_file sw))
 
 (* sync — hook-facing: always exits 0. *)
 let sync_cmd =
   let run switch driver =
     (match switch with
-    | Error (`Msg m) -> Printf.eprintf "switchdocs sync: %s\n" m
+    | Error (`Msg m) -> Printf.eprintf "odd sync: %s\n" m
     | Ok sw -> (
-        match Switchdocs.Sync.sync ~driver sw with
+        match Odd.Sync.sync ~driver sw with
         | Ok { built = []; failed = [] } -> ()
         | Ok outcome -> print_outcome sw outcome
         | Error (`Msg m) ->
-            Switchdocs.Sync.log sw m;
-            Printf.eprintf "switchdocs sync: %s\n" m));
+            Odd.Sync.log sw m;
+            Printf.eprintf "odd sync: %s\n" m));
     0
   in
   let doc = "Bring the switch documentation up to date (opam hook worker)" in
@@ -97,7 +97,7 @@ let rebuild_cmd =
     match switch with
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw -> (
-        let installed = Switchdocs.Switch.installed sw in
+        let installed = Odd.Switch.installed sw in
         let targets =
           if all then Ok installed
           else if pkgs = [] then
@@ -118,16 +118,16 @@ let rebuild_cmd =
             let mark_all =
               List.fold_left
                 (fun acc (name, _version) ->
-                  Result.bind acc @@ fun () -> Switchdocs.Pending.mark sw name)
+                  Result.bind acc @@ fun () -> Odd.Pending.mark sw name)
                 (Ok ()) targets
             in
             match
-              Result.bind mark_all @@ fun () -> Switchdocs.Sync.sync ~driver sw
+              Result.bind mark_all @@ fun () -> Odd.Sync.sync ~driver sw
             with
             | Error (`Msg m) -> `Error (false, m)
             | Ok outcome ->
                 print_outcome sw outcome;
-                if outcome.Switchdocs.Sync.failed <> [] then
+                if outcome.Odd.Sync.failed <> [] then
                   `Ok exit_doc_failure
                 else `Ok 0))
   in
@@ -138,7 +138,7 @@ let rebuild_cmd =
       `P
         "The manual escape hatch: marks the given packages (or, with \
          $(b,--all), every installed package) as stale and runs the same \
-         worker as $(b,switchdocs sync). Unlike the hook-facing commands this \
+         worker as $(b,odd sync). Unlike the hook-facing commands this \
          exits non-zero when a documentation build fails.";
     ]
   in
@@ -161,11 +161,11 @@ let order_cmd =
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw ->
         let pkgs =
-          if pkgs = [] then List.map fst (Switchdocs.Switch.installed sw)
+          if pkgs = [] then List.map fst (Odd.Switch.installed sw)
           else pkgs
         in
         let warn m = Printf.eprintf "warning: %s\n" m in
-        List.iter print_endline (Switchdocs.Deps.order ~warn sw pkgs);
+        List.iter print_endline (Odd.Deps.order ~warn sw pkgs);
         `Ok 0
   in
   let doc = "Print the dependency order sync would use" in
@@ -175,7 +175,7 @@ let order_cmd =
       `P
         "Prints the given packages in dependency order, one per line: every \
          package appears after its (transitive) dependencies among the listed \
-         packages. This is the order $(b,switchdocs sync) processes stale \
+         packages. This is the order $(b,odd sync) processes stale \
          packages in.";
     ]
   in
@@ -211,13 +211,13 @@ let search_cmd =
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw ->
         let warn m = Printf.eprintf "warning: %s\n" m in
-        (match Switchdocs.Search.search ~warn ~limit ~packages sw query with
+        (match Odd.Search.search ~warn ~limit ~packages sw query with
         | [] ->
             Printf.printf "No results.\n";
             `Ok 0
         | results ->
             List.iter
-              (fun r -> Format.printf "%a@." Switchdocs.Search.pp r)
+              (fun r -> Format.printf "%a@." Odd.Search.pp r)
               results;
             `Ok 0)
   in
@@ -256,7 +256,7 @@ let show_cmd =
     match switch with
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw -> (
-        match Switchdocs.Show.show sw reference with
+        match Odd.Show.show sw reference with
         | Ok markdown ->
             print_string markdown;
             `Ok 0
@@ -264,7 +264,7 @@ let show_cmd =
             (* A failure to resolve or find docs is a runtime outcome, not a
                command-line misuse, so report it on stderr and exit non-zero
                rather than with cmdliner's CLI-error code. *)
-            Printf.eprintf "switchdocs show: %s\n" m;
+            Printf.eprintf "odd show: %s\n" m;
             `Ok exit_doc_failure)
   in
   let doc = "Print the documentation for a reference, as Markdown" in
@@ -301,7 +301,7 @@ let complete_cmd =
     match switch with
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw ->
-        List.iter print_endline (Switchdocs.Complete.complete sw partial);
+        List.iter print_endline (Odd.Complete.complete sw partial);
         `Ok 0
   in
   let doc = "List the possible completions of a partial reference" in
@@ -341,24 +341,24 @@ let setup_cmd =
       else exe
     in
     if not apply then (
-      Switchdocs.Setup.print ~exe;
+      Odd.Setup.print ~exe;
       `Ok 0)
     else
-      match Switchdocs.Setup.apply ~exe with
+      match Odd.Setup.apply ~exe with
       | Ok () -> `Ok 0
       | Error (`Msg m) -> `Error (false, m)
   in
-  let doc = "Configure the opam hooks that drive switchdocs" in
+  let doc = "Configure the opam hooks that drive odd" in
   let man =
     [
       `S Manpage.s_description;
       `P
         "Adds to the global opam configuration: a $(b,post-install-commands) \
          hook that marks a package's docs stale (a plain $(b,mkdir)+$(b,touch), \
-         so it works even when switchdocs isn't installed), a \
+         so it works even when odd isn't installed), a \
          $(b,post-remove-commands) hook that deletes a package's docs \
          ($(b,rm -rf)), and a $(b,post-session-commands) hook that runs \
-         $(b,switchdocs sync). Without $(b,--apply), prints the $(b,opam \
+         $(b,odd sync). Without $(b,--apply), prints the $(b,opam \
          option) invocations instead of running them. Fields already carrying \
          our command are skipped, so the command is idempotent.";
     ]
@@ -373,17 +373,17 @@ let main_cmd =
       `P
         "$(mname) keeps the HTML documentation of an opam switch in sync with \
          its installed packages. An opam post-install hook marks each changed \
-         package stale (a marker file it touches, needing no switchdocs binary) \
+         package stale (a marker file it touches, needing no odd binary) \
          and a post-remove hook deletes a package's docs; at the end of the \
          session the worker rebuilds exactly the stale packages, in dependency \
          order, using an odoc driver. Output goes to \
          $(b,\\$OPAM_SWITCH_PREFIX/odoc), with a landing page at \
          $(b,odoc/index.html).";
-      `P "Run $(b,switchdocs setup) to configure the hooks.";
+      `P "Run $(b,odd setup) to configure the hooks.";
     ]
   in
   Cmd.group
-    (Cmd.info "switchdocs" ~version:"%%VERSION%%" ~doc ~man)
+    (Cmd.info "odd" ~version:"%%VERSION%%" ~doc ~man)
     [
       sync_cmd;
       rebuild_cmd;

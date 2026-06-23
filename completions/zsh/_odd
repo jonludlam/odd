@@ -1,17 +1,17 @@
-#compdef switchdocs
+#compdef odd
 #
-# zsh completion for switchdocs.
+# zsh completion for odd.
 #
 # Install: put this file's directory on $fpath before compinit. After
 # `opam install` it lives under the package's share dir; add to ~/.zshrc:
 #
-#     fpath=("$(opam var odoc-switchdocs:share)/zsh" $fpath)
+#     fpath=("$(opam var odd:share)/zsh" $fpath)
 #     autoload -U compinit && compinit
 #
 # (or point $fpath at completions/zsh in a source checkout.)
 #
 # Reference arguments (to `show` and `complete`) are completed by calling
-# `switchdocs complete`, which resolves the partial reference against the whole
+# `odd complete`, which resolves the partial reference against the whole
 # switch and returns the candidates — so completion is always in sync with the
 # command's own resolver (Stdlib open, package-qualified `/pkg/...` paths, kind
 # tags like `type-`, section labels, …).
@@ -27,9 +27,9 @@ cmds=(
   'setup:configure the opam hooks'
 )
 
-# Word 1 is "switchdocs"; word 2 is the subcommand.
+# Word 1 is "odd"; word 2 is the subcommand.
 if (( CURRENT == 2 )); then
-  _describe -t commands 'switchdocs command' cmds
+  _describe -t commands 'odd command' cmds
   return
 fi
 
@@ -41,11 +41,11 @@ case ${words[2]} in
     elif [[ $prev == (--prefix|-p) ]]; then
       _files -/
     else
-      # Hand the current word to `switchdocs complete`; it returns full
+      # Hand the current word to `odd complete`; it returns full
       # reference strings. Empty suffix so dotted/slashed references can be
       # drilled into (type `.` and complete again).
       local -a refs
-      refs=(${(f)"$(switchdocs complete -- "$cur" 2>/dev/null)"})
+      refs=(${(f)"$(odd complete -- "$cur" 2>/dev/null)"})
       compadd -S '' -- $refs
     fi
     ;;

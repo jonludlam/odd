@@ -28,7 +28,7 @@ let detect () =
                    $OPAM_SWITCH_PREFIX or pass --prefix"
                   m)))
 
-let state_dir t = Fpath.(t.prefix / "var" / "cache" / "switchdocs")
+let state_dir t = Fpath.(t.prefix / "var" / "cache" / "odd")
 let log_file t = Fpath.(state_dir t / "log")
 let lock_file t = Fpath.(state_dir t / "lock")
 let work_dir t = Fpath.(state_dir t / "work")

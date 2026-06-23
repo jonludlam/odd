@@ -1,4 +1,4 @@
-# odoc-switchdocs — design
+# odd — design
 
 Keep per-switch HTML documentation continuously up to date by hooking into
 opam's session lifecycle and rebuilding only the packages each session
@@ -39,8 +39,8 @@ invocation it documents **one package installed in the current switch**:
 - `--odoc-dir`, `--odocl-dir` and `--html-dir` all default to
   `<switch-prefix>/odoc`. Intermediate `.odoc`/`.odocl` files and HTML
   share that tree, with each package's output directly under
-  `odoc/<package>/` (flat layout, same as plain `odoc_driver`). This is a
-  switchdocs-owned tree, kept separate from opam's own `<prefix>/doc`, where
+  `odoc/<package>/` (flat layout, same as plain `odoc_driver`). This is an
+  odd-owned tree, kept separate from opam's own `<prefix>/doc`, where
   packages install their own documentation.
 - Previously built dependencies are discovered by scanning `--odoc-dir`
   for the `.odoc_pkg_marker` / `.odoc_lib_marker` files written on earlier
@@ -58,26 +58,26 @@ cleaning up removals are done directly by the coreutils hooks, see below).
 ### 1. opam hooks (configured in `~/.opam/config`, shipped via opamrc)
 
 Three wrapper fields drive everything. The two per-package hooks are plain
-coreutils — crucially they invoke **no switchdocs binary** — so they keep
-working even in a switch where switchdocs isn't installed (or is mid-upgrade,
+coreutils — crucially they invoke **no odd binary** — so they keep
+working even in a switch where odd isn't installed (or is mid-upgrade,
 or where a *global* hook fires for a switch that never had it). All real work
 happens once per session, in the one hook that does need the binary.
 
 ```
 post-install-commands: [
-  [ "sh" "-c" "mkdir -p \"$1/odoc/$2\" && touch \"$1/odoc/$2/.switchdocs-stale\""
+  [ "sh" "-c" "mkdir -p \"$1/odoc/$2\" && touch \"$1/odoc/$2/.odd-stale\""
     "--" "%{prefix}%" "%{name}%" ] { error-code = 0 }
 ]
 post-remove-commands: [
   [ "rm" "-rf" "%{prefix}%/odoc/%{name}%" ] { error-code = 0 }
 ]
 post-session-commands: [
-  [ "%{hooks}%/switchdocs" "sync" "--prefix" "%{prefix}%" ] { success }
+  [ "%{hooks}%/odd" "sync" "--prefix" "%{prefix}%" ] { success }
 ]
 ```
 
 - **post-install** marks the package stale by `touch`-ing
-  `odoc/<pkg>/.switchdocs-stale` (after `mkdir -p`-ing the dir). It fires for
+  `odoc/<pkg>/.odd-stale` (after `mkdir -p`-ing the dir). It fires for
   every install action including same-version rebuilds — which matters,
   because a dependency-triggered rebuild changes the `.cmti`s but is invisible
   to session-level `%{new}%`/`%{removed}%`. A marker is a single empty file per
@@ -88,22 +88,22 @@ post-session-commands: [
 - **post-remove** deletes the package's doc subtree outright. Removal needs no
   marker and no deferral: the deletion *is* the action, done immediately and
   binary-free. (This also clears any stale marker that lived in that subtree.)
-- **post-session** runs `switchdocs sync`, the one hook that needs the binary.
+- **post-session** runs `odd sync`, the one hook that needs the binary.
   It always exits 0: doc failures are logged, never propagated, because opam
   aborts the invocation with a configuration error if a session hook fails
-  (`opamSolution.ml`, post-session handling). If switchdocs is absent, this
+  (`opamSolution.ml`, post-session handling). If odd is absent, this
   hook simply doesn't run; the markers persist and are drained by the next
   session that does have it — deferred, never lost.
 
 ### 2. State and layout (all under `$OPAM_SWITCH_PREFIX`)
 
 ```
-var/cache/switchdocs/
+var/cache/odd/
   log              # sync output, since hooks must stay quiet
   lock             # guards a manual sync against a hook-invoked one
 odoc/
   <package>/
-    .switchdocs-stale  # marker: post-install touched it, sync rebuilds
+    .odd-stale  # marker: post-install touched it, sync rebuilds
     ...                # per-package odoc, odocl and HTML (driver defaults)
   index.html       # switch-wide landing page (ours)
   odoc-search/...  # driver support files, search assets
@@ -111,9 +111,9 @@ odoc/
 
 The driver's defaults are taken as-is: one `odoc/` tree per switch holding
 both intermediates and HTML, separate from opam's own `<prefix>/doc`. The
-work list lives in that tree too — a `.switchdocs-stale` marker file inside
+work list lives in that tree too — a `.odd-stale` marker file inside
 each stale package's dir — so the post-install hook can write it without
-switchdocs. Our only other state is the log and lock.
+odd. Our only other state is the log and lock.
 
 ### 3. The `sync` step
 
@@ -126,7 +126,7 @@ the right switch; being read-only, the nested opam calls don't contend
 with the lock the surrounding session holds.
 
 1. **Collect the stale set**: the package names whose `odoc/<pkg>/` holds a
-   `.switchdocs-stale` marker, intersected with the installed set. (A marker
+   `.odd-stale` marker, intersected with the installed set. (A marker
    for a no-longer-installed package can only survive an install+remove in the
    same session — the remove hook's `rm -rf` normally clears it — so tidy it
    away.) Removals need no handling here: the post-remove hook already deleted
@@ -202,19 +202,19 @@ itself) behaves — possibly just a no-op build to skip.
 
 ## Tool shape
 
-One OCaml executable, `switchdocs`, with subcommands:
+One OCaml executable, `odd`, with subcommands:
 
-- `switchdocs sync` — the session worker described above (the post-session hook).
-- `switchdocs rebuild [--all | <pkg>...]` — manual escape hatch: mark
+- `odd sync` — the session worker described above (the post-session hook).
+- `odd rebuild [--all | <pkg>...]` — manual escape hatch: mark
   packages (or everything installed) stale and run sync. `--all` works on
   pre-existing switches because the installed-package metadata is always
   present, whether or not hooks were configured at install time.
-- `switchdocs setup` — write the three wrapper fields into `~/.opam/config`
+- `odd setup` — write the three wrapper fields into `~/.opam/config`
   with `opam option --global` (idempotent).
 
 There is deliberately **no** `record` subcommand: recording a change (a
 `touch`) and cleaning up a removal (an `rm -rf`) are plain coreutils in the
-hooks, so they never depend on switchdocs being installed.
+hooks, so they never depend on odd being installed.
 
 Dependencies: `opam-format` (opam file parsing), `bos`, `fpath`,
 `cmdliner`; `odoc_driver_opam` is invoked as an external binary so its
@@ -223,14 +223,14 @@ should be installed per-switch (it links against the switch's odoc), found
 via the switch `PATH`.
 
 Distribution: an opamrc adding the three `*-commands` fields for
-`opam init --config`; `switchdocs setup` for retrofitting existing roots.
+`opam init --config`; `odd setup` for retrofitting existing roots.
 
 ## Failure handling summary
 
 | Failure | Behaviour |
 |---|---|
 | package build fails | hooks filtered on `error-code = 0` / `{ success }`; the package isn't marked stale, no sync |
-| switchdocs not installed in the switch | post-install/post-remove still work (coreutils); markers accumulate, drained by the next session that has switchdocs — deferred, never lost |
+| odd not installed in the switch | post-install/post-remove still work (coreutils); markers accumulate, drained by the next session that has odd — deferred, never lost |
 | doc build fails for one package | logged; its marker is re-created; later packages still attempted (their deps' docs may be stale — accepted, fixed on retry) |
 | sync interrupted | markers intact (a marker is only cleared by a successful build); next session resumes |
 | `odoc_driver_opam` missing from switch | sync logs and exits 0; markers survive until the driver is installed |

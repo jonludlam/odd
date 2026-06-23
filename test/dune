@@ -1,2 +1,2 @@
 (cram
- (deps %{bin:switchdocs}))
+ (deps %{bin:odd}))
