@@ -2,7 +2,7 @@
 
 > **Status: implemented** (`lib/complete.ml`, `odd complete`). The shared
 > resolve/load substrate was extracted into `Refs` (`lib/refs.ml`) rather than
-> left in `show.ml`; `Show` and `Complete` are thin layers over it. Deviations
+> left in `doc.ml`; `Doc` and `Complete` are thin layers over it. Deviations
 > from the design below: names containing `__` (wrapped internal modules) are
 > filtered as odoc-hidden; relative/current-package path forms remain out of
 > scope. Section-label completion *is* implemented — for both modules
@@ -29,7 +29,7 @@ $ odd complete module-List.type-
 module-List.type-t
 ```
 
-It is the same machinery as `show`, stopped one step earlier: `show` resolves a
+It is the same machinery as `doc`, stopped one step earlier: `doc` resolves a
 *complete* reference to an item and renders it; `complete` resolves the
 reference's *parent context* and then **lists the children** of that context
 that match the final, incomplete component.
@@ -84,7 +84,7 @@ the matched child name.
 Final separator is `.` (or there's a non-empty stem with no separator). The
 **context** is the stem minus the trailing `.`, a *complete, resolvable*
 reference (`List`, `module-List`, `Odoc_model.Paths`). Resolve it exactly as
-`show` does — `Ref_tools.resolve_reference` with `Stdlib` open and the `-L`/`-P`
+`doc` does — `Ref_tools.resolve_reference` with `Stdlib` open and the `-L`/`-P`
 roots — to a canonical identifier, then **list the direct children** of the
 thing it names:
 
@@ -97,7 +97,7 @@ thing it names:
 Each child yields a `(name, kind)`. Filter by the name-prefix, and by the kind
 tag when one was given. Emit `stem ^ [kind-] ^ name`.
 
-Resolving the context reuses `show` end-to-end; the only new primitive is
+Resolving the context reuses `doc` end-to-end; the only new primitive is
 "children of a resolved identifier" (see below).
 
 ### 2. Path completion
@@ -106,7 +106,7 @@ Final separator is `/` and the final component has no `.`. We complete a path
 *segment*, decided by how deep we are (split the stem on `/`):
 
 - `/<frag>` → **root names**: the page-root (package) and lib-root (library)
-  names from `Show.scan` (`/odoc`, `/odoc.model`, `/ocaml-compiler`, …),
+  names from `Refs.scan` (`/odoc`, `/odoc.model`, `/ocaml-compiler`, …),
   filtered by `frag`.
 - `/<root>/<sub>/…/<frag>` → **entries of a directory under the root**: the
   first segment resolves to the root's dir (from `scan`'s
@@ -124,14 +124,14 @@ context (`/odoc.model/Foo`), which `Ref_tools` already resolves (we added the
 
 Relative (`./…`) and current-package (`//…`) path forms are out of scope for
 the first cut — `complete` has no "current unit", so they have no anchor (the
-same reason `show` doesn't handle them).
+same reason `doc` doesn't handle them).
 
 ### 3. Top-level completion
 
 No separator at all (`List`, `prin`). Candidates are the union of:
 
 - **compilation-unit names** across the switch (the capitalised basenames in
-  `Show.scan`'s `.odocl` index / `Accessible_paths`), and
+  `Refs.scan`'s `.odocl` index / `Accessible_paths`), and
 - **members of the open modules** (`Stdlib`) — so `prin` → `print_endline`,
   `print_string`, … and `Li` → `List`, `ListLabels`.
 
@@ -141,7 +141,7 @@ delivered last.
 
 ## The new primitive: children of a resolved identifier
 
-`show` already does *resolve → load owning `.odocl` → locate the item by
+`doc` already does *resolve → load owning `.odocl` → locate the item by
 identifier*. Today that walk (`search_sig` &c.) returns the item's doc comment.
 Factor it so the locate step returns the **item** itself, then:
 
@@ -158,7 +158,7 @@ val children : scope -> (string * kind) list   (* direct children, with kinds *)
 `kind` is the reference kind string (`"module"`, `"val"`, `"type"`,
 `"constructor"`, `"method"`, …), mapping 1:1 to `Lang.Signature.item` /
 `ClassSignature.item` / type representation / labels. Getting a module's
-`scope` reuses `show`'s `module_decl_sig` / `modtype_expr_sig` (signature out of
+`scope` reuses `doc`'s `module_decl_sig` / `modtype_expr_sig` (signature out of
 a `Module.decl` / `ModuleType.expr`); the root unit's scope is its content
 signature.
 
@@ -195,7 +195,7 @@ needed for v1.
 
 | Form | v1 | Notes |
 |---|---|---|
-| `X.Y.frag`, `kind-X.kind-frag` | yes | the core case; reuses `show` |
+| `X.Y.frag`, `kind-X.kind-frag` | yes | the core case; reuses `doc` |
 | `/frag` (root names) | yes | from `scan` roots |
 | `/root/…/frag` (entries under a root, any depth) | yes | directory listing |
 | `/root/Unit.frag` (path + dotted) | yes | path-qualified resolve + children |
@@ -210,9 +210,9 @@ needed for v1.
   but we might cap or require ≥1 char.
 - **Labels.** Section-label completion is implemented (modules and pages),
   offering both explicit and auto-generated labels. A label has no doc comment
-  of its own, so `show` can't render a bare label reference even though it
-  resolves — rendering the *section* a label names would be a separate `show`
+  of its own, so `doc` can't render a bare label reference even though it
+  resolves — rendering the *section* a label names would be a separate `doc`
   enhancement.
 - **Ambiguous roots.** A library name occurring in several packages appears once
-  per occurrence in root completion; dedupe by name (as `show` already tolerates
+  per occurrence in root completion; dedupe by name (as `doc` already tolerates
   the ambiguity at resolve time).

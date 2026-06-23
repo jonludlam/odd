@@ -1,10 +1,10 @@
-# odd — `show`: print the docs for a reference
+# odd — `doc`: print the docs for a reference
 
 A CLI subcommand that takes an odoc reference and prints the docstring of the
 item it names, as Markdown:
 
 ```
-$ odd show Odoc_model.Paths.Identifier
+$ odd doc Odoc_model.Paths.Identifier
 ```
 
 The job is essentially the reference-resolution half of `odoc link`, run
@@ -62,7 +62,7 @@ comment, so we ignore it and fetch the docs separately.
 
 ## Building `directories` — always the whole switch
 
-Unlike `odoc html-url`, which is handed an explicit `-I` set, `show` always
+Unlike `odoc html-url`, which is handed an explicit `-I` set, `doc` always
 searches across *every package installed in the switch*: the include set is
 derived, not configured.
 
@@ -75,7 +75,7 @@ odd-owned tree, separate from opam's own `<prefix>/doc`.) So:
 - discover the switch prefix exactly as the existing commands do
   (`Odd.Switch.detect`, `--prefix`);
 - recursively collect every directory under `<prefix>/odoc` that contains a
-  `.odoc` file, and pass them all as `directories` (`Show.scan`).
+  `.odoc` file, and pass them all as `directories` (`Refs.scan`).
 
 Only *top-level unit* files need to be reachable by name; sub-modules
 (`.Paths`, `.Identifier`) are resolved by walking into the parent unit's
@@ -88,7 +88,7 @@ The flat `directories` set (the `-I` equivalent) is enough for ordinary dotted
 references — a `` `Name `` query always goes through the by-name
 `Accessible_paths`, regardless of roots. But **package-qualified path
 references** (`{!/pkg/Module.value}`, `{!/pkg/page}`) resolve through *named
-roots*, which `~roots:None` doesn't provide. So `show` also reconstructs the
+roots*, which `~roots:None` doesn't provide. So `doc` also reconstructs the
 `-L`/`-P` roots the driver links with (`landing_pages.ml`, `odoc_unit.ml`):
 
 - `-P <pkg>:<prefix>/odoc/<pkg>` (page roots) — every top-level dir under `odoc/`;
@@ -123,7 +123,7 @@ of sub-modules down to the item. So:
 2. Load that unit's `.odocl` and walk `cu.content`'s `Lang.Signature`,
    recursing through module / module-type expansions and `include` expansions,
    comparing each item's identifier to the target with `Identifier.equal`.
-   `search_*` in `lib/show.ml` is that walk; expansions are reached via the
+   `search_*` in `lib/doc.ml` is that walk; expansions are reached via the
    `simple_expansion`/`p_expansion`/`w_expansion`/… fields, always populated in
    a linked file.
 3. Return the matched item's `doc : Comment.docs`. Because it comes from the
@@ -138,13 +138,13 @@ a different `Stdlib` than the one the reference resolved into, and then
 (`ikey`) that runs from the leaf up through the root module to its container
 *page* (the package): e.g. `t_result.r_Stdlib.p_stdlib.p_ocamlfind`. The owning
 unit is therefore the candidate whose own `ikey` is a **suffix** of the
-target's. `Show.owns` uses exactly this test to pick the correct `.odocl` among
+target's. `Refs.owns` uses exactly this test to pick the correct `.odocl` among
 same-named candidates, keeping the loaded unit consistent with the resolved
 identifier.
 
 **Module top-comments.** A module/module-type declaration is often itself
 undocumented, the prose living in the top-comment of its signature (the
-`(** … *)` just inside `sig`). When the target *is* a module, `show` prefers the
+`(** … *)` just inside `sig`). When the target *is* a module, `doc` prefers the
 attached doc and falls back to the expansion signature's `doc`. (A bare section
 heading such as `{2 …}` is *not* a top-comment — it is a floating comment item —
 so a module whose signature opens with only a heading correctly reports "no
@@ -206,10 +206,10 @@ links render as relative-ish paths/text, acceptable for terminal output.
 ## Tool shape (as built)
 
 A user-facing subcommand alongside `search`, `rebuild`, etc. in `bin/main.ml`,
-backed by `lib/show.ml` (mirroring how `lib/search.ml` backs `search`):
+backed by `lib/doc.ml` (mirroring how `lib/search.ml` backs `search`):
 
 ```
-odd show [--prefix DIR] REFERENCE
+odd doc [--prefix DIR] REFERENCE
 ```
 
 - `REFERENCE` is an odoc reference string (`Odoc_model.Paths.Identifier`,
@@ -221,7 +221,7 @@ odd show [--prefix DIR] REFERENCE
 - Resolution failures surface odoc's own
   `Errors.Tools_error.pp_reference_lookup_error`, as `url.ml` does.
 - The resolver emits unavoidable "ambiguous lookup" notices straight to stderr
-  when a name occurs in several packages; `show` follows the resolved
+  when a name occurs in several packages; `doc` follows the resolved
   identifier (so the choice is correct) and suppresses that stderr around the
   resolve call (`with_suppressed_stderr`) to keep output clean. Errors are
   returned as values, so none are lost.
@@ -238,7 +238,7 @@ the switch's odoc.
 ## Open questions / future work
 
 - **Choosing among multiple matches.** When a reference's root name matches
-  more than one file across the switch (`Refs.root_candidates`), `show` reports
+  more than one file across the switch (`Refs.root_candidates`), `doc` reports
   the ambiguity and lists the package-qualified alternatives rather than
   rendering whichever odoc picked first. (This fires only when resolution
   *succeeds* but is ambiguous; a dotted reference whose member is missing from
@@ -251,4 +251,4 @@ the switch's odoc.
   the single item) — a reasonable follow-up.
 - **Cross-reference link targets.** With `Base ""` the in-comment links are not
   meaningfully clickable from a terminal; a future mode could rewrite them to
-  `odd show` invocations or to the switch's HTML.
+  `odd doc` invocations or to the switch's HTML.

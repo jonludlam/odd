@@ -239,8 +239,8 @@ let search_cmd =
     (Cmd.info "search" ~doc ~man)
     Term.(ret (const run $ switch_t $ query $ limit $ packages))
 
-(* show — user-facing: real exit codes. *)
-let show_cmd =
+(* doc — user-facing: real exit codes. *)
+let doc_cmd =
   let reference =
     Arg.(
       required
@@ -257,7 +257,7 @@ let show_cmd =
     match switch with
     | Error (`Msg m) -> `Error (false, m)
     | Ok sw -> (
-        match Odd.Show.show sw reference with
+        match Odd.Doc.doc sw reference with
         | Ok markdown ->
             print_string markdown;
             `Ok 0
@@ -265,7 +265,7 @@ let show_cmd =
             (* A failure to resolve or find docs is a runtime outcome, not a
                command-line misuse, so report it on stderr and exit non-zero
                rather than with cmdliner's CLI-error code. *)
-            Printf.eprintf "odd show: %s\n" m;
+            Printf.eprintf "odd doc: %s\n" m;
             `Ok exit_doc_failure)
   in
   let doc = "Print the documentation for a reference, as Markdown" in
@@ -284,7 +284,7 @@ let show_cmd =
     ]
   in
   Cmd.v
-    (Cmd.info "show" ~doc ~man)
+    (Cmd.info "doc" ~doc ~man)
     Term.(ret (const run $ switch_t $ reference))
 
 (* complete — user-facing: emits candidates, always exits 0. *)
@@ -390,7 +390,7 @@ let main_cmd =
       rebuild_cmd;
       order_cmd;
       search_cmd;
-      show_cmd;
+      doc_cmd;
       complete_cmd;
       setup_cmd;
     ]

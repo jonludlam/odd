@@ -158,7 +158,7 @@ let ambiguities scan ref_str id =
     |> List.map (fun r -> r ^ tail)
     |> List.sort_uniq compare
 
-let show sw ref_str =
+let doc sw ref_str =
   let scan = Refs.scan sw in
   Result.bind (Refs.resolve_to_id scan ref_str) @@ fun id ->
   match ambiguities scan ref_str id with

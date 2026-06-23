@@ -43,7 +43,7 @@ which must be present in the switch.
   documentation. Queries every package's `sherlodoc_db.marshal` together (a
   single query covers the whole switch), printing each match with its owning
   library and package. `--package` restricts to named packages.
-- `odd show REFERENCE` — print an item's documentation as Markdown,
+- `odd doc REFERENCE` — print an item's documentation as Markdown,
   under a header naming the item and the library/package it comes from,
   resolving an odoc reference against the whole switch. `Stdlib` is open, so
   bare names work (`List`, `print_endline`); references may also be qualified
@@ -59,7 +59,7 @@ which must be present in the switch.
 ## Shell completion (zsh)
 
 A zsh completion is shipped in `completions/zsh/_odd`. It completes the
-subcommands and, for `show` and `complete`, the reference argument — by calling
+subcommands and, for `doc` and `complete`, the reference argument — by calling
 `odd complete`, so completion always matches the command's own resolver
 (`Stdlib` open, package-qualified `/pkg/...` paths, kind tags like `type-`,
 section labels, …). Type `.` or `/` and press TAB again to drill in.

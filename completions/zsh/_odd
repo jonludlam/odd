@@ -10,7 +10,7 @@
 #
 # (or point $fpath at completions/zsh in a source checkout.)
 #
-# Reference arguments (to `show` and `complete`) are completed by calling
+# Reference arguments (to `doc` and `complete`) are completed by calling
 # `odd complete`, which resolves the partial reference against the whole
 # switch and returns the candidates — so completion is always in sync with the
 # command's own resolver (Stdlib open, package-qualified `/pkg/...` paths, kind
@@ -18,7 +18,7 @@
 
 local -a cmds
 cmds=(
-  'show:print an item'\''s documentation as Markdown'
+  'doc:print an item'\''s documentation as Markdown'
   'complete:list the completions of a partial reference'
   'search:search the switch documentation'
   'sync:bring the switch documentation up to date'
@@ -34,7 +34,7 @@ if (( CURRENT == 2 )); then
 fi
 
 case ${words[2]} in
-  (show|complete)
+  (doc|complete)
     local cur=${words[CURRENT]} prev=${words[CURRENT-1]}
     if [[ $cur == -* ]]; then
       compadd -- --prefix --help
