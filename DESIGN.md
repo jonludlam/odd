@@ -27,9 +27,12 @@ mode) as the per-package generator.
 
 ## The generator: `odoc_driver_opam`
 
-A variant of `odoc_driver` (source: `~/devel/odoc-drivermod`,
-`src/driver/bin/odoc_driver_opam.ml`) designed for exactly this job. Per
-invocation it documents **one package installed in the current switch**:
+A variant of `odoc_driver` (opam mode) designed for exactly this job. It is
+**vendored** into this repo under `driver/` (the whole `odoc_driver_lib` plus
+the opam-mode entry point, built and installed as the `odoc_driver_opam` binary
+alongside `odd`) — a temporary measure pending upstreaming of the changes into
+`odoc-driver`; until then `odd` carries its own copy so it is self-contained.
+Per invocation it documents **one package installed in the current switch**:
 
 - Package file lists come from opam's own record,
   `<prefix>/.opam-switch/install/<pkg>.changes` — no prepared input tree,
@@ -217,10 +220,12 @@ There is deliberately **no** `record` subcommand: recording a change (a
 hooks, so they never depend on odd being installed.
 
 Dependencies: `opam-format` (opam file parsing), `bos`, `fpath`,
-`cmdliner`; `odoc_driver_opam` is invoked as an external binary so its
-(large) dependency cone stays out of the tool. `odoc_driver_opam` itself
-should be installed per-switch (it links against the switch's odoc), found
-via the switch `PATH`.
+`cmdliner`. The vendored driver (`driver/`) pulls in its own cone (eio,
+progress, yojson, ocamlfind, logs, sexplib, ppx_sexp_conv, and the `odoc` /
+`odoc-md` / `sherlodoc` binaries it drives); `odd sync` still invokes
+`odoc_driver_opam` as a subprocess, so the driver's runtime cost stays in a separate
+process. `odoc_driver_opam` is built and installed by this package, so it is always
+on `PATH` next to `odd` (overridable with `--driver` / `$ODD_DRIVER`).
 
 Distribution: an opamrc adding the three `*-commands` fields for
 `opam init --config`; `odd setup` for retrofitting existing roots.
@@ -233,7 +238,7 @@ Distribution: an opamrc adding the three `*-commands` fields for
 | odd not installed in the switch | post-install/post-remove still work (coreutils); markers accumulate, drained by the next session that has odd — deferred, never lost |
 | doc build fails for one package | logged; its marker is re-created; later packages still attempted (their deps' docs may be stale — accepted, fixed on retry) |
 | sync interrupted | markers intact (a marker is only cleared by a successful build); next session resumes |
-| `odoc_driver_opam` missing from switch | sync logs and exits 0; markers survive until the driver is installed |
+| `odoc_driver_opam` not found (only if `--driver` points elsewhere; it ships with `odd`) | sync logs and exits 0; markers survive until the driver is available |
 | docs failure overall | `sync` exits 0 regardless; opam reports its own success untouched |
 
 ## Open questions

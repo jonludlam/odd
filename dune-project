@@ -24,4 +24,14 @@
   (bos (>= 0.2.1))
   (fpath (>= 0.7.3))
   (opam-format (>= 2.2.0))
-  sherlodoc))
+  sherlodoc
+  odoc
+  ; Dependencies of the vendored driver (driver/), temporary pending upstreaming.
+  odoc-md
+  progress
+  yojson
+  ocamlfind
+  logs
+  eio
+  sexplib
+  ppx_sexp_conv))

@@ -16,7 +16,15 @@ depends: [
   "fpath" {>= "0.7.3"}
   "opam-format" {>= "2.2.0"}
   "sherlodoc"
-  "odoc" {with-doc}
+  "odoc"
+  "odoc-md"
+  "progress"
+  "yojson"
+  "ocamlfind"
+  "logs"
+  "eio"
+  "sexplib"
+  "ppx_sexp_conv"
 ]
 build: [
   ["dune" "subst"] {dev}

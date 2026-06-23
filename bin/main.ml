@@ -20,9 +20,10 @@ let switch_t =
 (* --driver: the per-package documentation generator *)
 let driver_t =
   let doc =
-    "The odoc driver run once per package. Resolved in $(b,PATH) unless it \
-     contains a directory separator, in which case it is taken relative to the \
-     current directory."
+    "The odoc driver run once per package (default: $(b,odoc_driver_opam), the \
+     driver bundled with odd). Resolved in $(b,PATH) unless it contains a \
+     directory separator, in which case it is taken relative to the current \
+     directory."
   in
   let arg =
     Arg.(

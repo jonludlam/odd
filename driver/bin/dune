@@ -1,0 +1,14 @@
+; The opam-mode driver, vendored and installed as part of the odd package as
+; `odoc_driver_opam`. `odd sync` invokes it once per package.
+(executable
+ (name odoc_driver_opam)
+ (public_name odoc_driver_opam)
+ (package odd)
+ (modules odoc_driver_opam)
+ (flags
+  (:standard -w -a))
+ (link_deps
+  (package odoc)
+  (package odoc-md)
+  %{bin:sherlodoc})
+ (libraries odoc_driver_lib))

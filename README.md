@@ -24,8 +24,10 @@ $ odd setup          # show the opam configuration to be added
 $ odd setup --apply  # add it to ~/.opam/config via `opam option`
 ```
 
-`odoc_driver_opam` must be installed in each switch you want documented
-(it links against the switch's odoc).
+The odoc driver (`odoc_driver_opam`) is bundled with `odd` (vendored under
+`driver/`, built and installed alongside the `odd` binary), so there's nothing
+else to install. It drives the `odoc`, `odoc-md` and `sherlodoc` binaries,
+which must be present in the switch.
 
 ## Commands
 
