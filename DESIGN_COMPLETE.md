@@ -108,9 +108,14 @@ Final separator is `/` and the final component has no `.`. We complete a path
 - `/<frag>` → **root names**: the page-root (package) and lib-root (library)
   names from `Show.scan` (`/odoc`, `/odoc.model`, `/ocaml-compiler`, …),
   filtered by `frag`.
-- `/<root>/<frag>` → **units/pages in that root**: directory entries of the
-  root's dir (from `scan`'s `page_roots`/`lib_roots`), i.e. the `.odoc` files'
-  names (capitalised; `page-`/`impl-` handled) and sub-directories.
+- `/<root>/<sub>/…/<frag>` → **entries of a directory under the root**: the
+  first segment resolves to the root's dir (from `scan`'s
+  `page_roots`/`lib_roots`); any further segments are literal sub-directories
+  beneath it (`/odoc/deprecated/` → `odoc/odoc/deprecated`). The directory's
+  entries are offered: `.odoc` files' names (capitalised units; `page-` →
+  page name; `impl-`/`asset-` skipped) and sub-directories, hidden (`__`) names
+  filtered. So pages nested under a package (`/odoc/deprecated/index`) complete
+  at any depth.
 
 When the final component *does* contain a `.` (`/odoc.model/Foo.ba`), the last
 separator is that `.`, so it falls through to case 1 with a path-qualified
@@ -192,7 +197,7 @@ needed for v1.
 |---|---|---|
 | `X.Y.frag`, `kind-X.kind-frag` | yes | the core case; reuses `show` |
 | `/frag` (root names) | yes | from `scan` roots |
-| `/root/frag` (units in root) | yes | directory listing |
+| `/root/…/frag` (entries under a root, any depth) | yes | directory listing |
 | `/root/Unit.frag` (path + dotted) | yes | path-qualified resolve + children |
 | bare `frag` (top-level) | last | units + `Stdlib` members; broad |
 | `./…`, `//…` (relative paths) | no | no "current unit" in `complete` |

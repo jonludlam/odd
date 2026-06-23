@@ -201,30 +201,42 @@ let complete_root_names scan ~stem ~comp =
   |> List.sort_uniq compare
   |> List.map (fun n -> stem ^ n)
 
-let complete_in_root scan ~stem ~comp ~root =
-  match List.assoc_opt root (scan.Refs.page_roots @ scan.Refs.lib_roots) with
-  | None -> []
-  | Some dir -> (
-      match Bos.OS.Dir.contents dir with
-      | Error _ -> []
-      | Ok entries ->
-          List.filter_map
-            (fun p ->
-              let is_dir =
-                match Bos.OS.Dir.exists p with Ok b -> b | _ -> false
-              in
-              entry_name p ~is_dir)
-            entries
-          |> List.filter (fun n -> (not (hidden n)) && starts_with ~prefix:comp n)
-          |> List.sort_uniq compare
-          |> List.map (fun n -> stem ^ n))
+(* List a directory's entries (units, pages, sub-dirs) as path segments. *)
+let complete_dir dir ~stem ~comp =
+  match Bos.OS.Dir.contents dir with
+  | Error _ -> []
+  | Ok entries ->
+      List.filter_map
+        (fun p ->
+          let is_dir =
+            match Bos.OS.Dir.exists p with Ok b -> b | _ -> false
+          in
+          entry_name p ~is_dir)
+        entries
+      |> List.filter (fun n -> (not (hidden n)) && starts_with ~prefix:comp n)
+      |> List.sort_uniq compare
+      |> List.map (fun n -> stem ^ n)
 
 let complete_path scan ~stem ~comp =
+  (* [stem] is the path up to and including the last [/]. The first segment is a
+     root name ([odoc], [odoc.model], …); any further segments are literal
+     sub-directories beneath it ([/odoc/deprecated/] -> odoc/odoc/deprecated). *)
   match String.split_on_char '/' stem with
-  | [ ""; "" ] -> complete_root_names scan ~stem ~comp (* "/" *)
-  | [ ""; root; "" ] when root <> "" ->
-      complete_in_root scan ~stem ~comp ~root (* "/root/" *)
-  | _ -> [] (* "//", "./", deeper: out of scope *)
+  | "" :: "" :: _ -> [] (* "//…" current package: out of scope *)
+  | "" :: rest -> (
+      match List.filter (( <> ) "") rest with
+      | [] -> complete_root_names scan ~stem ~comp (* "/" *)
+      | root :: subs -> (
+          match
+            List.assoc_opt root (scan.Refs.page_roots @ scan.Refs.lib_roots)
+          with
+          | None -> []
+          | Some base ->
+              if List.exists (fun s -> s = "." || s = "..") subs then []
+              else
+                let dir = List.fold_left (fun d s -> Fpath.(d / s)) base subs in
+                complete_dir dir ~stem ~comp))
+  | _ -> [] (* "./…" relative, or no leading slash: out of scope *)
 
 (* {1 Splitting and dispatch} *)
 
