@@ -42,6 +42,7 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
   single query covers the whole switch), printing each match with its owning
   library and package. `--package` restricts to named packages.
 - `switchdocs show REFERENCE` — print an item's documentation as Markdown,
+  under a header naming the item and the library/package it comes from,
   resolving an odoc reference against the whole switch. `Stdlib` is open, so
   bare names work (`List`, `print_endline`); references may also be qualified
   (`Astring.String`) or package-qualified (`/stdlib/Stdlib.List.map`).

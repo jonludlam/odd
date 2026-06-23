@@ -69,28 +69,62 @@ let docstring_of ref_str id cu =
       Error (`Msg (Printf.sprintf "no documentation found for %s" ref_str))
   | Some docs -> Ok (render_docs docs)
 
+(* The package and library an item lives in, from its URL path. odoc lays the
+   path out as <pkg>/<lib>/<Module>/...; the package is the first component and
+   the library is the page directly before the first module component (a doc
+   page has no module component, hence no library). *)
+let provenance url =
+  let comps = Url.Path.to_list url.Url.Anchor.page in
+  let is_code = function
+    | `Module | `ModuleType | `Parameter _ | `Class | `ClassType -> true
+    | _ -> false
+  in
+  match comps with
+  | [] -> None
+  | (_, pkg) :: rest ->
+      let rec lib_before prev = function
+        | (k, _) :: _ when is_code k -> prev
+        | (_, n) :: tl -> lib_before (Some n) tl
+        | [] -> None
+      in
+      Some (pkg, lib_before None rest)
+
+(* A one-line header naming the item and where it comes from, prepended to every
+   rendering — e.g. [**Stdlib.List.map** — *stdlib (ocaml-compiler)*]. *)
+let header id url =
+  let name = String.concat "." (Refs.Id.fullname id) in
+  match provenance url with
+  | Some (pkg, Some lib) when lib <> pkg ->
+      Printf.sprintf "**%s** — *%s (%s)*\n\n" name lib pkg
+  | Some (pkg, _) -> Printf.sprintf "**%s** — *%s*\n\n" name pkg
+  | None -> Printf.sprintf "**%s**\n\n" name
+
 let show sw ref_str =
   let scan = Refs.scan sw in
   Result.bind (Refs.resolve_to_id scan ref_str) @@ fun id ->
   let url = Url.from_identifier ~stop_before:false id in
   let target = url.Url.Anchor.page in
   Result.bind (Refs.owning_content scan ~ref_str id) @@ fun content ->
-  match content with
-  | Page_content page -> (
-      (* A documentation (mld) page: render the whole page. *)
-      match render_doc_page page target with
-      | Some s -> Ok s
-      | None -> Error (`Msg (Printf.sprintf "could not render page %s" ref_str)))
-  | Unit_content cu -> (
-      (* An identifier whose URL has no anchor is its own page (a module, module
-         type, class or the unit itself): render that whole page. Anything with
-         an anchor is an item living inside a page (a value, type, exception, …):
-         show just its doc comment. *)
-      match url.Url.Anchor.anchor with
-      | "" -> (
-          match render_module_page cu target with
-          | Some s -> Ok s
-          | None -> docstring_of ref_str id cu)
-      | _ -> docstring_of ref_str id cu)
-  | Impl_content _ | Asset_content _ ->
-      Error (`Msg (Printf.sprintf "%s does not refer to documentation" ref_str))
+  let body =
+    match content with
+    | Page_content page -> (
+        (* A documentation (mld) page: render the whole page. *)
+        match render_doc_page page target with
+        | Some s -> Ok s
+        | None ->
+            Error (`Msg (Printf.sprintf "could not render page %s" ref_str)))
+    | Unit_content cu -> (
+        (* An identifier whose URL has no anchor is its own page (a module,
+           module type, class or the unit itself): render that whole page.
+           Anything with an anchor is an item living inside a page (a value,
+           type, exception, …): show just its doc comment. *)
+        match url.Url.Anchor.anchor with
+        | "" -> (
+            match render_module_page cu target with
+            | Some s -> Ok s
+            | None -> docstring_of ref_str id cu)
+        | _ -> docstring_of ref_str id cu)
+    | Impl_content _ | Asset_content _ ->
+        Error (`Msg (Printf.sprintf "%s does not refer to documentation" ref_str))
+  in
+  Result.map (fun body -> header id url ^ body) body
