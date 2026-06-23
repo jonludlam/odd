@@ -3,9 +3,9 @@
 # zsh completion for switchdocs.
 #
 # Install: put this file's directory on $fpath before compinit. After
-# `opam install` it lives under the switch's share dir; add to ~/.zshrc:
+# `opam install` it lives under the package's share dir; add to ~/.zshrc:
 #
-#     fpath=("$OPAM_SWITCH_PREFIX/share/odoc-switchdocs/zsh" $fpath)
+#     fpath=("$(opam var odoc-switchdocs:share)/zsh" $fpath)
 #     autoload -U compinit && compinit
 #
 # (or point $fpath at completions/zsh in a source checkout.)

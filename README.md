@@ -59,12 +59,11 @@ subcommands and, for `show` and `complete`, the reference argument — by callin
 (`Stdlib` open, package-qualified `/pkg/...` paths, kind tags like `type-`,
 section labels, …). Type `.` or `/` and press TAB again to drill in.
 
-`opam install` puts it under `$OPAM_SWITCH_PREFIX/share/odoc-switchdocs/zsh`.
-That directory isn't on zsh's `$fpath` by default, so add it (before
-`compinit`) in `~/.zshrc`:
+`opam install` puts it under the package's share dir. That directory isn't on
+zsh's `$fpath` by default, so add it (before `compinit`) in `~/.zshrc`:
 
 ```zsh
-fpath=("$OPAM_SWITCH_PREFIX/share/odoc-switchdocs/zsh" $fpath)
+fpath=("$(opam var odoc-switchdocs:share)/zsh" $fpath)
 autoload -U compinit && compinit
 ```
 
