@@ -20,7 +20,7 @@ let switch_t =
 (* --driver: the per-package documentation generator *)
 let driver_t =
   let doc =
-    "The odoc driver run once per package (default: $(b,odoc_driver_opam), the \
+    "The odoc driver run once per package (default: $(b,odd-driver), the \
      driver bundled with odd). Resolved in $(b,PATH) unless it contains a \
      directory separator, in which case it is taken relative to the current \
      directory."
@@ -28,7 +28,7 @@ let driver_t =
   let arg =
     Arg.(
       value
-      & opt string "odoc_driver_opam"
+      & opt string "odd-driver"
       & info [ "driver" ] ~docv:"BIN" ~doc
           ~env:(Cmd.Env.info "ODD_DRIVER"))
   in

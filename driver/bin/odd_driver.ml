@@ -152,7 +152,7 @@ let cmd =
      intermediate files of a package's dependencies available in the \
      directory given by --odoc-dir."
   in
-  let info = Cmd.info "odoc_driver_opam" ~doc in
+  let info = Cmd.info "odd-driver" ~doc in
   let common =
     Common_args.term
       ~html_dir_doc:

@@ -2,7 +2,7 @@
 
 Keep per-switch HTML documentation continuously up to date by hooking into
 opam's session lifecycle and rebuilding only the packages each session
-actually changed, using `odoc_driver_opam` (from the odoc driver, opam
+actually changed, using `odd-driver` (from the odoc driver, opam
 mode) as the per-package generator.
 
 ## Goals
@@ -25,11 +25,11 @@ mode) as the per-package generator.
 - Parallel doc building across packages (possible later; see Open
   questions).
 
-## The generator: `odoc_driver_opam`
+## The generator: `odd-driver`
 
 A variant of `odoc_driver` (opam mode) designed for exactly this job. It is
 **vendored** into this repo under `driver/` (the whole `odoc_driver_lib` plus
-the opam-mode entry point, built and installed as the `odoc_driver_opam` binary
+the opam-mode entry point, built and installed as the `odd-driver` binary
 alongside `odd`) — a temporary measure pending upstreaming of the changes into
 `odoc-driver`; until then `odd` carries its own copy so it is self-contained.
 Per invocation it documents **one package installed in the current switch**:
@@ -138,7 +138,7 @@ with the lock the surrounding session holds.
 3. **For each stale package, in order**: delete `odoc/<pkg>/` (a clean build —
    the flat layout has no version in the path, so this prevents files from
    modules that no longer exist surviving from a previous version, and it
-   removes the marker), then run `odoc_driver_opam <pkg> --actions all` (all
+   removes the marker), then run `odd-driver <pkg> --actions all` (all
    directory options left at their switch defaults). On success the marker
    stays gone; on failure re-create it (`mkdir -p` + `touch`) so the next
    session retries.
@@ -152,7 +152,7 @@ with the lock the surrounding session holds.
 
 ### 4. Ordering
 
-`odoc_driver_opam` must see a package's dependencies already compiled in
+`odd-driver` must see a package's dependencies already compiled in
 `--odoc-dir`, so stale packages are processed in dependency order. Two
 facts make this tractable:
 
@@ -195,7 +195,7 @@ The compiler's libraries (stdlib, compiler-libs, threads…) live under
 first whenever they change. In our favour, they are installed by an
 ordinary package (`ocaml-base-compiler` / `ocaml-variants` /
 `ocaml-system`) whose `.changes` file covers `lib/ocaml`, so
-`odoc_driver_opam`'s normal discovery path applies — no synthetic
+`odd-driver`'s normal discovery path applies — no synthetic
 package needed, just the ordinary ordering edge, and a compiler change
 stales the whole world (correct: opam rebuilds the world anyway).
 Needs verification early in implementation: that the driver's library
@@ -223,8 +223,8 @@ Dependencies: `opam-format` (opam file parsing), `bos`, `fpath`,
 `cmdliner`. The vendored driver (`driver/`) pulls in its own cone (eio,
 progress, yojson, ocamlfind, logs, sexplib, ppx_sexp_conv, and the `odoc` /
 `odoc-md` / `sherlodoc` binaries it drives); `odd sync` still invokes
-`odoc_driver_opam` as a subprocess, so the driver's runtime cost stays in a separate
-process. `odoc_driver_opam` is built and installed by this package, so it is always
+`odd-driver` as a subprocess, so the driver's runtime cost stays in a separate
+process. `odd-driver` is built and installed by this package, so it is always
 on `PATH` next to `odd` (overridable with `--driver` / `$ODD_DRIVER`).
 
 Distribution: an opamrc adding the three `*-commands` fields for
@@ -238,13 +238,13 @@ Distribution: an opamrc adding the three `*-commands` fields for
 | odd not installed in the switch | post-install/post-remove still work (coreutils); markers accumulate, drained by the next session that has odd — deferred, never lost |
 | doc build fails for one package | logged; its marker is re-created; later packages still attempted (their deps' docs may be stale — accepted, fixed on retry) |
 | sync interrupted | markers intact (a marker is only cleared by a successful build); next session resumes |
-| `odoc_driver_opam` not found (only if `--driver` points elsewhere; it ships with `odd`) | sync logs and exits 0; markers survive until the driver is available |
+| `odd-driver` not found (only if `--driver` points elsewhere; it ships with `odd`) | sync logs and exits 0; markers survive until the driver is available |
 | docs failure overall | `sync` exits 0 regardless; opam reports its own success untouched |
 
 ## Open questions
 
 - **Parallelism**: stale-set topo order admits parallel builds of
-  independent packages; `odoc_driver_opam` already parallelises units
+  independent packages; `odd-driver` already parallelises units
   internally (`nb_workers`), which is probably enough for session-sized
   work lists.
 - **Search/occurrences**: the driver emits per-package occurrence files

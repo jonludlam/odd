@@ -6,7 +6,7 @@ Keep an opam switch's HTML documentation continuously up to date.
 and `post-session-commands` hooks so that after every successful
 `opam install` / `opam upgrade` / `opam remove`, the docs for exactly the
 packages that changed are regenerated, in dependency order, by
-`odoc_driver_opam`. The per-package hooks are plain coreutils (a `touch` to
+`odd-driver`. The per-package hooks are plain coreutils (a `touch` to
 mark a package stale, an `rm -rf` to drop a removed one's docs), so they keep
 working even when odd itself isn't installed in the switch; only the
 once-per-session worker needs the binary.
@@ -24,7 +24,7 @@ $ odd setup          # show the opam configuration to be added
 $ odd setup --apply  # add it to ~/.opam/config via `opam option`
 ```
 
-The odoc driver (`odoc_driver_opam`) is bundled with `odd` (vendored under
+The odoc driver (`odd-driver`) is bundled with `odd` (vendored under
 `driver/`, built and installed alongside the `odd` binary), so there's nothing
 else to install. It drives the `odoc`, `odoc-md` and `sherlodoc` binaries,
 which must be present in the switch.

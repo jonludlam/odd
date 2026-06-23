@@ -103,7 +103,7 @@ let run_driver sw ~driver ~env name =
           log sw (Printf.sprintf "%s: driver killed by signal %d" name n);
           Error ())
 
-let sync ?(driver = Bos.Cmd.v "odoc_driver_opam") sw =
+let sync ?(driver = Bos.Cmd.v "odd-driver") sw =
   with_lock sw @@ fun () ->
   let installed = SS.of_list (List.map fst (Switch.installed sw)) in
   let marked = Pending.read sw in

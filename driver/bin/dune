@@ -1,10 +1,11 @@
 ; The opam-mode driver, vendored and installed as part of the odd package as
-; `odoc_driver_opam`. `odd sync` invokes it once per package.
+; `odd-driver` (avoiding a clash with odoc-driver's odoc_driver_opam binary).
+; `odd sync` invokes it once per package.
 (executable
- (name odoc_driver_opam)
- (public_name odoc_driver_opam)
+ (name odd_driver)
+ (public_name odd-driver)
  (package odd)
- (modules odoc_driver_opam)
+ (modules odd_driver)
  (flags
   (:standard -w -a))
  (link_deps

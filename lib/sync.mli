@@ -8,7 +8,7 @@ val log : Switch.t -> string -> unit
 
 val sync : ?driver:Bos.Cmd.t -> Switch.t -> (outcome, [ `Msg of string ]) result
 (** Rebuild every package with a stale marker ({!Pending}), in dependency order,
-    each erased then rebuilt via the driver (default [odoc_driver_opam]), and
+    each erased then rebuilt via the driver (default [odd-driver]), and
     regenerate the landing page. A successful build clears the marker (the erase
     removes it); a failed one re-marks the package so the next session retries.
     Removals are not handled here — the post-remove hook deletes the docs
