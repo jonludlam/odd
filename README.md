@@ -59,14 +59,16 @@ subcommands and, for `show` and `complete`, the reference argument — by callin
 (`Stdlib` open, package-qualified `/pkg/...` paths, kind tags like `type-`,
 section labels, …). Type `.` or `/` and press TAB again to drill in.
 
-`opam install` puts it under `$OPAM_SWITCH_PREFIX/share/zsh/site-functions`; if
-that directory is on your `$fpath` (before `compinit`) completion works out of
-the box. Otherwise point `$fpath` at the source directory in `~/.zshrc`:
+`opam install` puts it under `$OPAM_SWITCH_PREFIX/share/odoc-switchdocs/zsh`.
+That directory isn't on zsh's `$fpath` by default, so add it (before
+`compinit`) in `~/.zshrc`:
 
 ```zsh
-fpath=(/path/to/odoc-switchdocs/completions/zsh $fpath)
+fpath=("$OPAM_SWITCH_PREFIX/share/odoc-switchdocs/zsh" $fpath)
 autoload -U compinit && compinit
 ```
+
+(Or point `$fpath` at `completions/zsh` in a source checkout.)
 
 ## Development
 
