@@ -320,11 +320,21 @@ let load_content path =
   | Ok { content; _ } -> Some content
   | Error (`Msg _) -> None
 
+let is_page_id id =
+  match (Url.from_identifier ~stop_before:false id).Url.Anchor.kind with
+  | `Page | `LeafPage -> true
+  | _ -> false
+
+(* The linked files whose name matches the root of [id]. More than one means the
+   reference is ambiguous across packages/libraries — the resolver would
+   otherwise silently pick the first. *)
+let root_candidates scan id =
+  match index_key ~is_page:(is_page_id id) id with
+  | None -> []
+  | Some key -> Hashtbl.find_all scan.odocl key
+
 let owning_content scan ~ref_str id =
-  let url = Url.from_identifier ~stop_before:false id in
-  let is_page =
-    match url.Url.Anchor.kind with `Page | `LeafPage -> true | _ -> false
-  in
+  let is_page = is_page_id id in
   match index_key ~is_page id with
   | None -> Error (`Msg "could not determine the root of the reference")
   | Some key -> (

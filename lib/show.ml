@@ -99,9 +99,75 @@ let header id url =
   | Some (pkg, _) -> Printf.sprintf "**%s** — *%s*\n\n" name pkg
   | None -> Printf.sprintf "**%s**\n\n" name
 
+(* A reference's root name can match several files across the switch (the
+   classic case is a bare [index] page, present in every package). Rather than
+   silently render whichever the resolver picked, list the package-qualified
+   alternatives so the user can choose. *)
+
+let starts_with ~prefix s =
+  let lp = String.length prefix in
+  String.length s >= lp && String.sub s 0 lp = prefix
+
+(* The unit/page name a [.odocl] file defines: [page-x.odocl] -> [x],
+   [foo.odocl] -> [Foo]. *)
+let name_of_file file =
+  let stem = Filename.remove_extension file in
+  if starts_with ~prefix:"page-" stem then
+    String.sub stem 5 (String.length stem - 5)
+  else String.capitalize_ascii stem
+
+(* The package-qualified reference to the unit/page in [path], derived from its
+   location under the [odoc/] root: e.g. odoc/astring/page-index.odocl ->
+   /astring/index, odoc/zed/zed/page-index.odocl -> /zed/zed/index. *)
+let qualified_ref odoc_root path =
+  match Fpath.relativize ~root:odoc_root path with
+  | None -> None
+  | Some rel -> (
+      match List.rev (Fpath.segs rel) with
+      | file :: rdirs ->
+          Some ("/" ^ String.concat "/" (List.rev rdirs @ [ name_of_file file ]))
+      | [] -> None)
+
+(* The part of a reference after its root component (its first top-level [.]),
+   e.g. ".bar" of "Foo.bar"; "" for a bare name. Re-attached to each qualified
+   root so the suggestion points at the same item. *)
+let tail_after_root s =
+  let n = String.length s in
+  let rec loop i depth q =
+    if i >= n then ""
+    else
+      let c = s.[i] in
+      if q then loop (i + 1) depth (c <> '"')
+      else
+        match c with
+        | '"' -> loop (i + 1) depth true
+        | '(' -> loop (i + 1) (depth + 1) false
+        | ')' -> loop (i + 1) (max 0 (depth - 1)) false
+        | '.' when depth = 0 -> String.sub s i (n - i)
+        | _ -> loop (i + 1) depth false
+  in
+  loop 0 0 false
+
+let ambiguities scan ref_str id =
+  (* A path reference (/pkg/…) is already explicit. *)
+  if String.contains ref_str '/' then []
+  else
+    let tail = tail_after_root ref_str in
+    Refs.root_candidates scan id
+    |> List.filter_map (qualified_ref scan.Refs.odoc)
+    |> List.map (fun r -> r ^ tail)
+    |> List.sort_uniq compare
+
 let show sw ref_str =
   let scan = Refs.scan sw in
   Result.bind (Refs.resolve_to_id scan ref_str) @@ fun id ->
+  match ambiguities scan ref_str id with
+  | _ :: _ :: _ as alts ->
+      Error
+        (`Msg
+           (Printf.sprintf "%S is ambiguous; qualify it as one of:\n%s" ref_str
+              (String.concat "\n" (List.map (fun a -> "  " ^ a) alts))))
+  | _ ->
   let url = Url.from_identifier ~stop_before:false id in
   let target = url.Url.Anchor.page in
   Result.bind (Refs.owning_content scan ~ref_str id) @@ fun content ->

@@ -45,7 +45,9 @@ $ switchdocs setup --apply  # add it to ~/.opam/config via `opam option`
   under a header naming the item and the library/package it comes from,
   resolving an odoc reference against the whole switch. `Stdlib` is open, so
   bare names work (`List`, `print_endline`); references may also be qualified
-  (`Astring.String`) or package-qualified (`/stdlib/Stdlib.List.map`).
+  (`Astring.String`) or package-qualified (`/stdlib/Stdlib.List.map`). When a
+  reference is ambiguous (e.g. a bare `index`, a page in every package), it
+  lists the package-qualified alternatives instead of picking one.
 - `switchdocs complete PARTIAL` — list the references `PARTIAL` could be
   completed to, one per line: members of what it names so far (`List.m` →
   `List.map`, …; kind tags filter, e.g. `module-List.type-` → `module-List.type-t`),

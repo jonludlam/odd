@@ -237,9 +237,13 @@ the switch's odoc.
 
 ## Open questions / future work
 
-- **Choosing among multiple matches.** A bare module name ambiguous across
-  packages currently resolves to whichever odoc lists first. A `--package`
-  filter (as `search` has) would let the user disambiguate deliberately.
+- **Choosing among multiple matches.** When a reference's root name matches
+  more than one file across the switch (`Refs.root_candidates`), `show` reports
+  the ambiguity and lists the package-qualified alternatives rather than
+  rendering whichever odoc picked first. (This fires only when resolution
+  *succeeds* but is ambiguous; a dotted reference whose member is missing from
+  the arbitrarily-picked root still fails to resolve rather than reporting the
+  ambiguity. A `--package` filter could still help disambiguate deliberately.)
 - **Leaf signatures.** Module-like references render the full page, but a *leaf*
   reference (a `val`/`type`/…) still prints only its doc *comment*, not the
   `val foo : …` / `type t = …` signature line above it. Showing that line would

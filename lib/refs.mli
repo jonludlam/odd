@@ -46,6 +46,11 @@ val find : Id.t -> Lang.Compilation_unit.t -> located option
 (** Locate the item named by [id] within a loaded compilation unit, descending
     through module/class expansions and includes. *)
 
+val root_candidates : scan -> Id.t -> Fpath.t list
+(** The linked [.odocl] files whose name matches the root of [id]. More than one
+    means the reference is ambiguous across packages/libraries (the resolver
+    would otherwise silently pick the first). *)
+
 val owning_content :
   scan ->
   ref_str:string ->
